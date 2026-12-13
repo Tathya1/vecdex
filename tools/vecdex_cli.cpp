@@ -30,7 +30,7 @@ int usage() {
         "  vecdex gt     --base B --queries Q --k K [--metric l2|ip|cosine] [--threads T] --out FILE.ivecs\n"
         "  vecdex recall --result R.ivecs --truth T.ivecs --k K\n"
         "  vecdex bench  --base B --queries Q --truth T [--metric M] [--m 16] [--ef-construction 200]\n"
-        "                [--ef 10,20,40,80,160,320] [--k 10]\n"
+        "                [--ef 10,20,40,80,160,320] [--k 10] [--threads 1]\n"
         "  vecdex info   FILE\n",
         stderr);
     return 2;
@@ -130,13 +130,14 @@ int main(int argc, char** argv) try {
             }
         }
         HnswIndex index(base.dim(), metric, base.rows(), params);
+        const auto threads = static_cast<unsigned>(num(o, "threads", 1));
         auto t0 = std::chrono::steady_clock::now();
-        for (std::size_t i = 0; i < base.rows(); ++i) index.add(base.row(i));
+        index.build(base, threads);
         const double build_s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
         const HnswStats st = index.stats();
-        std::printf("vecdex build: %.2f s, 1 thread, %zu vectors x %zu dims, M=%zu, ef_construction=%zu, "
+        std::printf("vecdex build: %.2f s, %u build thread(s), searches on 1 thread, %zu vectors x %zu dims, M=%zu, ef_construction=%zu, "
                     "%s kernels, max level %d, %.1f MiB\n",
-                    build_s, base.rows(), base.dim(), params.m, params.ef_construction,
+                    build_s, threads, base.rows(), base.dim(), params.m, params.ef_construction,
                     std::string(isa_name(Isa::kAuto)).c_str(), st.max_level,
                     static_cast<double>(st.memory_bytes) / (1024.0 * 1024.0));
         IdMatrix got;

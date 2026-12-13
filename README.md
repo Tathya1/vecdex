@@ -4,7 +4,7 @@
 with int8 quantization and crash-safe persistence on the way. Accuracy is always measured against exact
 brute-force search, and speed against [hnswlib](https://github.com/nmslib/hnswlib).
 
-> Status: **Milestone 2 of 6** (exact baseline + single-threaded HNSW). See [docs/PLAN.md](docs/PLAN.md) for the roadmap.
+> Status: **Milestone 3 of 6 in progress** (exact baseline, HNSW, concurrent inserts and searches). See [docs/PLAN.md](docs/PLAN.md) for the roadmap.
 
 ## What works today
 
@@ -17,12 +17,16 @@ brute-force search, and speed against [hnswlib](https://github.com/nmslib/hnswli
 - **HNSW** index (Malkov & Yashunin): exponential level assignment, the paper's neighbour-selection
   heuristic, greedy descent through upper levels, best-first beam search on level 0. Level-0 links sit in
   one flat array with a fixed slot per node; the visited set is tagged with an epoch counter, so starting
-  a search costs O(1) instead of clearing an array. Concurrent searches are safe; inserts are
-  single-writer for now.
+  a search costs O(1) instead of clearing an array.
+- **Concurrent inserts and searches.** Readers take no locks: link lists are read and written through
+  `std::atomic_ref` with acquire/release ordering, and a node's data is written before its id is
+  published. Writers lock one node at a time from a striped mutex table. Parallel build on 100k × 128
+  took 20.5 s with 1 thread and 10.0 s with 2 (the VM has 2 vCPUs), with the same recall. A CI job runs
+  the tests under ThreadSanitizer, including searches running during inserts.
 - `vecdex bench`: builds an index and prints recall@k and queries per second for a list of `ef` values.
   `tools/compare_hnswlib.py` runs hnswlib on the same files and parameters.
-- 21 unit tests. Every kernel is checked against the scalar reference for every length 0–300 at unaligned
-  offsets. CI runs gcc, clang, and gcc with ASan + UBSan, with `-Wall -Wextra -Wconversion -Werror`.
+- 23 unit tests. Every kernel is checked against the scalar reference for every length 0–300 at unaligned
+  offsets. CI runs gcc, clang, gcc with ASan + UBSan, and clang with TSan, with `-Wall -Wextra -Wconversion -Werror`.
 
 ## Kernel speed
 

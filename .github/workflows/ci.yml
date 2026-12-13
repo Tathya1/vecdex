@@ -16,6 +16,9 @@ jobs:
           - name: gcc-asan-ubsan
             cxx: g++
             flags: -DCMAKE_BUILD_TYPE=Debug -DVECDEX_SANITIZE=ON
+          - name: clang-tsan
+            cxx: clang++
+            flags: -DCMAKE_BUILD_TYPE=RelWithDebInfo -DVECDEX_TSAN=ON
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v5

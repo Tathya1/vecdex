@@ -42,3 +42,18 @@ Cut line if time runs short: keep M1–M4 and M6; PQ and filtered search are out
   (M=16, ef_construction=200, 1 thread, the 2-vCPU dev VM), vecdex: build 18.7 s, 68.7k QPS at
   recall@10 0.928 (ef=10); hnswlib: build 25.2 s, 44.6k QPS at 0.934. One run each on easy synthetic
   data; real comparisons wait for SIFT1M/GloVe in M6.
+- M3 (part 1) done: thread-safe inserts and searches. Readers take no locks (link lists read and
+  written through std::atomic_ref with acquire/release); writers lock one node at a time from a
+  striped mutex table; nodes above the top level are inserted under a global lock, as in hnswlib.
+  `HnswIndex::build(data, threads)`. Parallel build on 100k x 128: 20.5 s (1 thread) -> 10.0 s
+  (2 threads, the VM has 2 vCPUs), recall unchanged. ThreadSanitizer CI job added.
+  - Bug found by the reachability test: a node could receive a back-link on a level before it had
+    written its own list for that level (other inserters reach it through a higher level), and the
+    write then erased the back-link. With 4 build threads up to 0.5% of nodes became unreachable
+    on level 0 (0% single-threaded). The new node now merges such links into its list; reachability
+    is 100% at 1, 2 and 4 threads.
+  - Tried: prefetching the next neighbour's vector in the search loop. No measurable gain on this
+    VM (100k x 128, within run-to-run noise), so it was reverted. To revisit with `perf stat` on a
+    machine with performance counters.
+  - Single-thread search QPS in the same run: 61.6k at ef=10 (M2 measured 68.7k once); the
+    difference is within the run-to-run spread seen so far and needs repeated runs to call.
