@@ -1,3 +1,5 @@
+#include <atomic>
+#include <memory>
 #include <stdexcept>
 #include <thread>
 #include <vector>
@@ -11,9 +13,11 @@ using namespace vecdex;
 
 namespace {
 
-HnswIndex build(const Matrix& base, Metric metric, HnswParams params = {.m = 16, .ef_construction = 100, .seed = 1}) {
-    HnswIndex index(base.dim(), metric, base.rows(), params);
-    for (std::size_t i = 0; i < base.rows(); ++i) index.add(base.row(i));
+// HnswIndex holds mutexes and atomics, so it is not movable; tests hold it by pointer.
+std::unique_ptr<HnswIndex> build(const Matrix& base, Metric metric,
+                                 HnswParams params = {.m = 16, .ef_construction = 100, .seed = 1}) {
+    auto index = std::make_unique<HnswIndex>(base.dim(), metric, base.rows(), params);
+    for (std::size_t i = 0; i < base.rows(); ++i) index->add(base.row(i));
     return index;
 }
 
@@ -43,7 +47,8 @@ const Matrix& queries200() {
 TEST(hnsw_recall_rises_with_ef_and_is_high_at_ef_64) {
     const Matrix& base = base10k();
     const Matrix& queries = queries200();
-    HnswIndex index = build(base, Metric::kL2);
+    auto index_owner = build(base, Metric::kL2);
+    HnswIndex& index = *index_owner;
     IdMatrix truth = ground_truth(base, queries, 10, Metric::kL2);
     const double r10 = recall(index, queries, truth, 10, 10);
     const double r64 = recall(index, queries, truth, 10, 64);
@@ -60,7 +65,8 @@ TEST(hnsw_recall_rises_with_ef_and_is_high_at_ef_64) {
 }
 
 TEST(hnsw_graph_invariants_hold_and_level0_is_connected) {
-    HnswIndex index = build(base10k(), Metric::kL2);
+    auto index_owner = build(base10k(), Metric::kL2);
+    HnswIndex& index = *index_owner;
     CHECK_EQ(index.check_invariants(), std::string());
     CHECK(index.reachable_fraction() >= 0.999);
     const HnswStats s = index.stats();
@@ -75,7 +81,8 @@ TEST(hnsw_inner_product_and_cosine) {
     const Matrix& base = base10k();
     const Matrix& queries = queries200();
     for (Metric metric : {Metric::kInnerProduct, Metric::kCosine}) {
-        HnswIndex index = build(base, metric);
+        auto index_owner = build(base, metric);
+    HnswIndex& index = *index_owner;
         Matrix nb = clustered_gaussian({.rows = 10000, .dim = 32, .clusters = 50, .spread = 0.5f, .seed = 11});
         Matrix nq = clustered_gaussian({.rows = 200, .dim = 32, .clusters = 50, .spread = 0.5f, .seed = 12});
         if (metric == Metric::kCosine) {
@@ -137,8 +144,10 @@ TEST(hnsw_edge_cases) {
 
 TEST(hnsw_build_is_deterministic_for_a_seed) {
     Matrix base = clustered_gaussian({.rows = 2000, .dim = 16, .clusters = 10, .spread = 0.5f, .seed = 3});
-    HnswIndex a = build(base, Metric::kL2);
-    HnswIndex b = build(base, Metric::kL2);
+    auto a_owner = build(base, Metric::kL2);
+    HnswIndex& a = *a_owner;
+    auto b_owner = build(base, Metric::kL2);
+    HnswIndex& b = *b_owner;
     bool same = a.stats().level0_edges == b.stats().level0_edges;
     for (std::uint32_t id = 0; id < 2000 && same; ++id) same = a.neighbors(id, 0) == b.neighbors(id, 0);
     CHECK(same);
@@ -146,7 +155,8 @@ TEST(hnsw_build_is_deterministic_for_a_seed) {
 
 TEST(hnsw_concurrent_searches_match_serial) {
     const Matrix& queries = queries200();
-    HnswIndex index = build(base10k(), Metric::kL2);
+    auto index_owner = build(base10k(), Metric::kL2);
+    HnswIndex& index = *index_owner;
     std::vector<std::vector<Neighbor>> serial(queries.rows());
     for (std::size_t q = 0; q < queries.rows(); ++q) serial[q] = index.search(queries.row(q), 10, 50);
     std::vector<int> mismatches(4, 0);
@@ -166,4 +176,62 @@ TEST(hnsw_concurrent_searches_match_serial) {
     }
     for (auto& th : threads) th.join();
     CHECK_EQ(mismatches[0] + mismatches[1] + mismatches[2] + mismatches[3], 0);
+}
+
+TEST(hnsw_parallel_build_matches_serial_quality) {
+    const Matrix& base = base10k();
+    const Matrix& queries = queries200();
+    IdMatrix truth = ground_truth(base, queries, 10, Metric::kL2);
+    auto serial_owner = build(base, Metric::kL2);
+    HnswIndex& serial = *serial_owner;
+    HnswIndex parallel(base.dim(), Metric::kL2, base.rows(), {.m = 16, .ef_construction = 100, .seed = 1});
+    parallel.build(base, 4);
+    CHECK_EQ(parallel.size(), 10000u);
+    CHECK_EQ(parallel.check_invariants(), std::string());
+    CHECK(parallel.reachable_fraction() >= 0.999);
+    const double rs = recall(serial, queries, truth, 10, 64);
+    const double rp = recall(parallel, queries, truth, 10, 64);
+    std::cout << "  recall@10 at ef=64: serial " << rs << ", 4-thread build " << rp << '\n';
+    CHECK(rp >= rs - 0.02);
+    // Row i must be id i, whatever order the threads inserted them in.
+    bool ids_match = true;
+    for (std::uint32_t i = 0; i < 10000 && ids_match; i += 997)
+        ids_match = std::equal(base.row(i), base.row(i) + base.dim(), parallel.vector(i));
+    CHECK(ids_match);
+}
+
+// Writers and readers at the same time: under ThreadSanitizer (VECDEX_TSAN) this is the data-race
+// check; in a normal build it checks that searches during inserts return sane results.
+TEST(hnsw_searches_run_safely_during_inserts) {
+    const Matrix& base = base10k();
+    const Matrix& queries = queries200();
+    HnswIndex index(base.dim(), Metric::kL2, base.rows(), {.m = 12, .ef_construction = 64, .seed = 2});
+    std::atomic<bool> done{false};
+    std::atomic<int> bad{0};
+    std::vector<std::thread> writers, readers;
+    std::atomic<std::size_t> next{0};
+    for (int t = 0; t < 2; ++t) {
+        writers.emplace_back([&] {
+            for (std::size_t r; (r = next.fetch_add(1)) < base.rows();) index.add(base.row(r));
+        });
+    }
+    for (int t = 0; t < 2; ++t) {
+        readers.emplace_back([&, t] {
+            std::size_t q = static_cast<std::size_t>(t);
+            while (!done.load()) {
+                auto nn = index.search(queries.row(q % queries.rows()), 10, 32);
+                for (std::size_t j = 1; j < nn.size(); ++j)
+                    if (nn[j].distance < nn[j - 1].distance) bad.fetch_add(1);
+                for (const auto& n : nn)
+                    if (n.id >= base.rows()) bad.fetch_add(1);
+                q += 2;
+            }
+        });
+    }
+    for (auto& w : writers) w.join();
+    done = true;
+    for (auto& r : readers) r.join();
+    CHECK_EQ(bad.load(), 0);
+    CHECK_EQ(index.size(), 10000u);
+    CHECK_EQ(index.check_invariants(), std::string());
 }

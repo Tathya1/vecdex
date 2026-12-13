@@ -8,12 +8,23 @@
 // Memory layout: level-0 links, the part every query touches, are one flat array with a fixed slot
 // per node ([count][id x max_m0]); the rare upper-level links are per-node vectors.
 //
-// Thread safety (this milestone): add() is single-writer; search() is safe to call concurrently
-// with other search() calls but not with add().
+// Thread safety: add() and search() may be called from any number of threads at once.
+//  - Writers serialise per node: a node's link list is only modified under its lock (a striped
+//    table of mutexes), and a writer holds one such lock at a time, so there is no lock ordering.
+//  - Readers take no locks. Link counts and ids are read and written through std::atomic_ref
+//    (acquire/release), and a node's vector and levels are written before its id is published into
+//    any other node's list or as the entry point, so a reader that can see an id can see its data.
+//    A reader may see a list in the middle of being rewritten; every id in it is still a valid,
+//    fully published node, which is all an approximate search needs.
+//  - A node whose level is above the current top level is inserted under a global lock, as in
+//    hnswlib, so two new top-level nodes never race to become the entry point.
 #pragma once
 
 #include <cstddef>
+#include <atomic>
 #include <cstdint>
+#include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -43,15 +54,20 @@ public:
     // stable while the graph grows).
     HnswIndex(std::size_t dim, Metric metric, std::size_t capacity, HnswParams params = {});
 
-    // Inserts a vector and returns its id (ids are 0, 1, 2, ... in insertion order). For kCosine the
-    // vector is normalised on the way in. Throws std::length_error when the index is full.
+    // Inserts a vector and returns its id (ids are 0, 1, 2, ... in the order add() is entered). For
+    // kCosine the vector is normalised on the way in. Throws std::length_error when the index is full.
     std::uint32_t add(const float* vec);
+
+    // Inserts every row of `data` into an empty index with `threads` threads (0 = all cores); row i
+    // gets id i. With more than one thread the graph depends on scheduling, so it is not
+    // bit-for-bit reproducible, though its quality is the same.
+    void build(const Matrix& data, unsigned threads = 0);
 
     // The (approximately) k nearest vectors, closest first. ef >= k is the beam width: larger is
     // slower and more accurate. Thread-safe with respect to other searches.
     std::vector<Neighbor> search(const float* query, std::size_t k, std::size_t ef) const;
 
-    std::size_t size() const noexcept { return count_; }
+    std::size_t size() const noexcept { return std::min(next_id_.load(std::memory_order_acquire), capacity_); }
     std::size_t dim() const noexcept { return dim_; }
     Metric metric() const noexcept { return metric_; }
     const HnswParams& params() const noexcept { return params_; }
@@ -88,7 +104,15 @@ public:
 private:
 
     float dist(const float* a, std::uint32_t id) const noexcept { return dist_(a, vectors_.row(id), dim_); }
-    int random_level();
+    int level_for(std::uint32_t id) const noexcept;
+    void insert(std::uint32_t id, const float* vec);
+    std::mutex& lock_for(std::uint32_t id) const noexcept { return stripes_[id & (kStripes - 1)]; }
+    // The entry point and top level, packed so readers get a consistent pair from one atomic load.
+    static std::uint64_t pack(std::uint32_t id, int level) noexcept {
+        return (std::uint64_t(std::uint32_t(level + 1)) << 32) | id;
+    }
+    static std::uint32_t entry_id(std::uint64_t e) noexcept { return std::uint32_t(e); }
+    static int entry_level(std::uint64_t e) noexcept { return int(e >> 32) - 1; }  // -1: empty
     std::uint32_t* links0(std::uint32_t id) noexcept { return level0_.data() + std::size_t(id) * (max_m0_ + 1); }
     const std::uint32_t* links0(std::uint32_t id) const noexcept {
         return level0_.data() + std::size_t(id) * (max_m0_ + 1);
@@ -109,6 +133,8 @@ private:
     void select_neighbors(std::vector<Neighbor>& candidates, std::size_t m) const;
     void connect(std::uint32_t id, int level, std::vector<Neighbor>& candidates);
 
+    static constexpr std::size_t kStripes = 4096;  // power of two
+
     std::size_t dim_;
     Metric metric_;
     DistanceFn dist_;
@@ -117,17 +143,15 @@ private:
     std::size_t max_m_;
     std::size_t max_m0_;
     double level_mult_;
-    std::uint64_t rng_state_;
 
     Matrix vectors_;
     std::vector<std::uint32_t> level0_;                       // capacity * (1 + max_m0)
     std::vector<int> levels_;                                 // per node
     std::vector<std::vector<std::uint32_t>> upper_;           // per node: levels 1..L, each [count][ids x max_m]
-    std::size_t count_ = 0;
-    std::uint32_t entry_ = 0;
-    int max_level_ = -1;
-
-    mutable Visited build_visited_;
+    std::atomic<std::size_t> next_id_{0};
+    std::atomic<std::uint64_t> entry_{0};  // pack(id, level); level -1 while empty
+    std::mutex top_mutex_;                 // held while inserting a node above the top level
+    std::unique_ptr<std::mutex[]> stripes_;
 };
 
 }  // namespace vecdex
