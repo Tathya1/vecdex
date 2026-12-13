@@ -86,6 +86,14 @@ public:
     void drop_full_vectors();
     bool has_full_vectors() const noexcept { return !full_dropped_; }
 
+    // Software prefetching in the level-0 search loop (search() and search_quantized()), an M3
+    // experiment: 0 = none; 1 = while one neighbour is scored, prefetch the next neighbour's
+    // visited tag and the first cache line of its vector or code (what hnswlib does); 2 = the same
+    // with every cache line of the vector or code. Results do not depend on it. Set it while no
+    // search is running.
+    void set_search_prefetch(int mode);
+    int search_prefetch() const noexcept { return prefetch_; }
+
     std::size_t size() const noexcept { return std::min(next_id_.load(std::memory_order_acquire), capacity_); }
     std::size_t dim() const noexcept { return dim_; }
     Metric metric() const noexcept { return metric_; }
@@ -147,9 +155,14 @@ private:
     template <typename Dist>
     std::uint32_t greedy_descend(Dist&& dist_to, std::uint32_t entry, int from_level, int to_level) const;
     // Best-first search on one level; returns up to ef nearest, unsorted (as a max-heap).
-    template <typename Dist>
-    std::vector<Neighbor> search_layer(Dist&& dist_to, std::uint32_t entry, std::size_t ef, int level,
-                                       Visited& visited) const;
+    // `row_of(id)` gives the address of id's vector or code (`row_bytes` long), used only by the
+    // Prefetch modes of set_search_prefetch().
+    template <int Prefetch = 0, typename Dist, typename Row>
+    std::vector<Neighbor> search_layer(Dist&& dist_to, Row&& row_of, std::size_t row_bytes, std::uint32_t entry,
+                                       std::size_t ef, int level, Visited& visited) const;
+    template <typename Dist, typename Row>
+    std::vector<Neighbor> search_level0(Dist&& dist_to, Row&& row_of, std::size_t row_bytes, std::uint32_t entry,
+                                        std::size_t ef, Visited& visited) const;
     // The neighbour-selection heuristic (Algorithm 4 of the paper): keep a candidate only if it is
     // closer to the base point than to every neighbour already kept. It spreads links across
     // directions instead of clustering them, which keeps the graph navigable on clustered data.
@@ -179,6 +192,7 @@ private:
     ScalarQuantizer quantizer_;
     std::vector<std::uint8_t> codes_;  // size() * dim, after quantize()
     bool full_dropped_ = false;
+    int prefetch_ = 0;
 };
 
 }  // namespace vecdex

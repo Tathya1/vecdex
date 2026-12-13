@@ -110,9 +110,10 @@ std::uint32_t HnswIndex::greedy_descend(Dist&& dist_to, std::uint32_t entry, int
     return cur;
 }
 
-template <typename Dist>
-std::vector<Neighbor> HnswIndex::search_layer(Dist&& dist_to, std::uint32_t entry, std::size_t ef, int level,
-                                              Visited& visited) const {
+template <int Prefetch, typename Dist, typename Row>
+std::vector<Neighbor> HnswIndex::search_layer(Dist&& dist_to, [[maybe_unused]] Row&& row_of,
+                                              [[maybe_unused]] std::size_t row_bytes, std::uint32_t entry,
+                                              std::size_t ef, int level, Visited& visited) const {
     visited.reset(capacity_);
     visited.test_and_set(entry);
     const Neighbor first{dist_to(entry), entry};
@@ -131,6 +132,18 @@ std::vector<Neighbor> HnswIndex::search_layer(Dist&& dist_to, std::uint32_t entr
         const std::uint32_t cnt = load(l[0]);
         for (std::uint32_t i = 1; i <= cnt; ++i) {
             const std::uint32_t n = load(l[i]);
+            if constexpr (Prefetch > 0) {
+                if (i < cnt) {
+                    const std::uint32_t next = load(l[i + 1]);
+                    __builtin_prefetch(visited.tags.data() + next);
+                    const char* p = static_cast<const char*>(row_of(next));
+                    if constexpr (Prefetch == 1) {
+                        __builtin_prefetch(p);
+                    } else {
+                        for (std::size_t off = 0; off < row_bytes; off += 64) __builtin_prefetch(p + off);
+                    }
+                }
+            }
             if (visited.test_and_set(n)) continue;
             const float d = dist_to(n);
             if (results.size() < ef || d < results.front().distance) {
@@ -145,6 +158,21 @@ std::vector<Neighbor> HnswIndex::search_layer(Dist&& dist_to, std::uint32_t entr
         }
     }
     return results;
+}
+
+template <typename Dist, typename Row>
+std::vector<Neighbor> HnswIndex::search_level0(Dist&& dist_to, Row&& row_of, std::size_t row_bytes,
+                                               std::uint32_t entry, std::size_t ef, Visited& visited) const {
+    switch (prefetch_) {
+        case 1: return search_layer<1>(dist_to, row_of, row_bytes, entry, ef, 0, visited);
+        case 2: return search_layer<2>(dist_to, row_of, row_bytes, entry, ef, 0, visited);
+        default: return search_layer<0>(dist_to, row_of, row_bytes, entry, ef, 0, visited);
+    }
+}
+
+void HnswIndex::set_search_prefetch(int mode) {
+    if (mode < 0 || mode > 2) throw std::invalid_argument("prefetch mode must be 0, 1 or 2");
+    prefetch_ = mode;
 }
 
 void HnswIndex::select_neighbors(std::vector<Neighbor>& candidates, std::size_t m) const {
@@ -269,7 +297,8 @@ void HnswIndex::insert(std::uint32_t id, const float* vec) {
     auto to_v = [this, v](std::uint32_t n) { return dist(v, n); };
     if (level < top_level) cur = greedy_descend(to_v, cur, top_level, level + 1);
     for (int lc = std::min(level, top_level); lc >= 0; --lc) {
-        std::vector<Neighbor> found = search_layer(to_v, cur, params_.ef_construction, lc, visited);
+        std::vector<Neighbor> found =
+            search_layer(to_v, [](std::uint32_t) { return nullptr; }, 0, cur, params_.ef_construction, lc, visited);
         cur = std::min_element(found.begin(), found.end())->id;
         connect(id, lc, found);
     }
@@ -290,7 +319,8 @@ std::vector<Neighbor> HnswIndex::search(const float* query, std::size_t k, std::
     auto to_q = [this, query](std::uint32_t n) { return dist(query, n); };
     const int top_level = entry_level(e);
     const std::uint32_t start = top_level > 0 ? greedy_descend(to_q, entry_id(e), top_level, 1) : entry_id(e);
-    std::vector<Neighbor> found = search_layer(to_q, start, std::max(ef, k), 0, visited);
+    auto row = [this](std::uint32_t n) { return static_cast<const void*>(vectors_.row(n)); };
+    std::vector<Neighbor> found = search_level0(to_q, row, dim_ * sizeof(float), start, std::max(ef, k), visited);
     std::sort(found.begin(), found.end());
     if (found.size() > k) found.resize(k);
     return found;
@@ -336,7 +366,10 @@ std::vector<Neighbor> HnswIndex::search_quantized(const float* query, std::size_
     thread_local Visited visited;
     const int top_level = entry_level(e);
     const std::uint32_t start = top_level > 0 ? greedy_descend(to_q, entry_id(e), top_level, 1) : entry_id(e);
-    std::vector<Neighbor> found = search_layer(to_q, start, std::max({ef, k, rerank}), 0, visited);
+    auto row = [&](std::uint32_t n) {
+        return static_cast<const void*>(codes_.data() + (n < coded ? std::size_t(n) * dim_ : 0));
+    };
+    std::vector<Neighbor> found = search_level0(to_q, row, dim_, start, std::max({ef, k, rerank}), visited);
     std::sort(found.begin(), found.end());
     if (rerank > 0) {
         // Exact distances for the best `rerank` approximate candidates, then the top k of those.

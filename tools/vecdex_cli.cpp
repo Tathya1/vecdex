@@ -5,6 +5,8 @@
 //   vecdex recall --result R.ivecs --truth T.ivecs --k K
 //   vecdex bench --base B --queries Q --truth T [--metric M] [--m 16] [--ef-construction 200]
 //                [--ef 10,20,40,...] [--k 10]       build an HNSW index, then recall and QPS per ef
+//                [--prefetch 0|1|2] [--prefetch-ab 0,1,2 --rounds R]   search prefetch modes; -ab runs the
+//                listed modes in R interleaved rounds on the same index
 //   vecdex info  FILE.{fvecs,bvecs,ivecs}
 #include <chrono>
 #include <cstdio>
@@ -32,6 +34,7 @@ int usage() {
         "  vecdex bench  --base B --queries Q --truth T [--metric M] [--m 16] [--ef-construction 200]\n"
         "                [--ef 10,20,40,80,160,320] [--k 10] [--threads 1]\n"
         "                [--quantize int8 [--rerank R] [--drop-full 1]]\n"
+        "                [--prefetch 0|1|2] [--prefetch-ab 0,1,2 --rounds R]\n"
         "  vecdex info   FILE\n",
         stderr);
     return 2;
@@ -56,6 +59,17 @@ const std::string& need(const std::map<std::string, std::string>& o, const std::
 std::size_t num(const std::map<std::string, std::string>& o, const std::string& k, std::size_t def) {
     auto it = o.find(k);
     return it == o.end() ? def : std::stoull(it->second);
+}
+
+std::vector<std::size_t> num_list(const std::string& list) {
+    std::vector<std::size_t> out;
+    for (std::size_t pos = 0; pos <= list.size();) {
+        const std::size_t comma = list.find(',', pos);
+        out.push_back(std::stoull(list.substr(pos, comma - pos)));
+        if (comma == std::string::npos) break;
+        pos = comma + 1;
+    }
+    return out;
 }
 
 void normalize_rows(Matrix& m) {
@@ -120,16 +134,7 @@ int main(int argc, char** argv) try {
         HnswParams params;
         params.m = num(o, "m", params.m);
         params.ef_construction = num(o, "ef-construction", params.ef_construction);
-        std::vector<std::size_t> efs;
-        {
-            std::string list = o.count("ef") ? o.at("ef") : "10,20,40,80,160,320";
-            for (std::size_t pos = 0; pos <= list.size();) {
-                const std::size_t comma = list.find(',', pos);
-                efs.push_back(std::stoull(list.substr(pos, comma - pos)));
-                if (comma == std::string::npos) break;
-                pos = comma + 1;
-            }
-        }
+        const std::vector<std::size_t> efs = num_list(o.count("ef") ? o.at("ef") : "10,20,40,80,160,320");
         HnswIndex index(base.dim(), metric, base.rows(), params);
         const auto threads = static_cast<unsigned>(num(o, "threads", 1));
         auto t0 = std::chrono::steady_clock::now();
@@ -158,17 +163,37 @@ int main(int argc, char** argv) try {
         got.rows = queries.rows();
         got.k = k;
         got.ids = std::make_unique<std::uint32_t[]>(got.rows * k);
-        for (std::size_t ef : efs) {
-            const std::size_t rerank = drop ? 0 : num(o, "rerank", ef);
-            t0 = std::chrono::steady_clock::now();
-            for (std::size_t q = 0; q < queries.rows(); ++q) {
-                auto nn = int8 ? index.search_quantized(queries.row(q), k, ef, rerank) : index.search(queries.row(q), k, ef);
-                for (std::size_t j = 0; j < k; ++j) got.ids[q * k + j] = j < nn.size() ? nn[j].id : UINT32_MAX;
+        auto sweep = [&](const char* prefix) {
+            for (std::size_t ef : efs) {
+                const std::size_t rerank = drop ? 0 : num(o, "rerank", ef);
+                t0 = std::chrono::steady_clock::now();
+                for (std::size_t q = 0; q < queries.rows(); ++q) {
+                    auto nn = int8 ? index.search_quantized(queries.row(q), k, ef, rerank)
+                                   : index.search(queries.row(q), k, ef);
+                    for (std::size_t j = 0; j < k; ++j) got.ids[q * k + j] = j < nn.size() ? nn[j].id : UINT32_MAX;
+                }
+                const double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+                std::printf("%sef=%-4zu recall@%zu=%.4f qps=%.0f\n", prefix, ef, k, recall_at_k(got, truth, k),
+                            static_cast<double>(queries.rows()) / s);
+                std::fflush(stdout);
             }
-            const double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-            std::printf("ef=%-4zu recall@%zu=%.4f qps=%.0f\n", ef, k, recall_at_k(got, truth, k),
-                        static_cast<double>(queries.rows()) / s);
+        };
+        if (o.count("prefetch-ab")) {
+            // The listed prefetch modes on the same index, interleaved round by round, so drift in
+            // the machine's load affects them all alike.
+            const std::vector<std::size_t> modes = num_list(o.at("prefetch-ab"));
+            const std::size_t rounds = num(o, "rounds", 5);
+            for (std::size_t r = 1; r <= rounds; ++r) {
+                for (std::size_t mode : modes) {
+                    index.set_search_prefetch(static_cast<int>(mode));
+                    const std::string prefix = "round=" + std::to_string(r) + " prefetch=" + std::to_string(mode) + " ";
+                    sweep(prefix.c_str());
+                }
+            }
+            return 0;
         }
+        index.set_search_prefetch(static_cast<int>(num(o, "prefetch", 0)));
+        sweep("");
         return 0;
     }
     if (cmd == "recall") {
