@@ -307,3 +307,31 @@ TEST(hnsw_int8_cosine) {
     std::cout << "  cosine int8 + re-rank recall@10 at ef=128: " << r << '\n';
     CHECK(r >= 0.95);
 }
+
+TEST(hnsw_search_prefetch_does_not_change_results) {
+    const Matrix& base = base10k();
+    const Matrix& queries = queries200();
+    auto owner = build(base, Metric::kL2);
+    HnswIndex& index = *owner;
+    index.quantize();
+    std::vector<std::vector<Neighbor>> ref, ref_q;
+    for (std::size_t q = 0; q < queries.rows(); ++q) {
+        ref.push_back(index.search(queries.row(q), 10, 64));
+        ref_q.push_back(index.search_quantized(queries.row(q), 10, 64, 0));
+    }
+    for (int mode : {1, 2}) {
+        index.set_search_prefetch(mode);
+        int mismatches = 0;
+        for (std::size_t q = 0; q < queries.rows(); ++q) {
+            auto a = index.search(queries.row(q), 10, 64);
+            auto b = index.search_quantized(queries.row(q), 10, 64, 0);
+            for (std::size_t j = 0; j < a.size(); ++j) mismatches += a[j].id != ref[q][j].id;
+            for (std::size_t j = 0; j < b.size(); ++j) mismatches += b[j].id != ref_q[q][j].id;
+            mismatches += a.size() != ref[q].size() || b.size() != ref_q[q].size();
+        }
+        CHECK_EQ(mismatches, 0);
+    }
+    int threw = 0;
+    try { index.set_search_prefetch(3); } catch (const std::invalid_argument&) { ++threw; }
+    CHECK_EQ(threw, 1);
+}
