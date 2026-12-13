@@ -42,3 +42,5 @@ jobs:
           # same recall from the built, loaded and mapped index (QPS differs, so compare recall only)
           for f in built loaded mapped; do sed 's/ qps=.*//' $f.txt > $f.recall; done
           cmp built.recall loaded.recall && cmp built.recall mapped.recall
+          build/vecdex durable --base base.fvecs --dir durable | tee durable.txt
+          grep -q "recover from checkpoint: .* (2000 vectors, 0 records replayed)" durable.txt

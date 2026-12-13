@@ -1,10 +1,10 @@
 # vecdex
 
 **A vector search engine in C++20.** HNSW approximate nearest-neighbour search on SIMD distance kernels,
-with int8 quantization and checksummed snapshots that can be memory-mapped (write-ahead log on the way). Accuracy is always measured against exact
+with int8 quantization, deletes, and crash-safe persistence (write-ahead log plus checksummed snapshots that can be memory-mapped). Accuracy is always measured against exact
 brute-force search, and speed against [hnswlib](https://github.com/nmslib/hnswlib).
 
-> Status: **Milestones 1, 2 and 4 done, Milestone 3 done except arena allocation** (exact baseline, HNSW, concurrent inserts and searches, prefetching, int8 quantization), snapshots from Milestone 5 (the write-ahead log and crash recovery are next), and the first SIFT1M / GloVe-100 benchmarks against hnswlib from Milestone 6. See [docs/PLAN.md](docs/PLAN.md) for the roadmap.
+> Status: **Milestones 1, 2 and 4 done, Milestone 3 done except arena allocation** (exact baseline, HNSW, concurrent inserts and searches, prefetching, int8 quantization), Milestone 5 (snapshots, write-ahead log, deletes, crash recovery), and the first SIFT1M / GloVe-100 benchmarks against hnswlib from Milestone 6. See [docs/PLAN.md](docs/PLAN.md) for the roadmap.
 
 ## What works today
 
@@ -38,10 +38,18 @@ brute-force search, and speed against [hnswlib](https://github.com/nmslib/hnswli
   the vectors, level-0 links and codes in place. Truncated, corrupted or foreign files are rejected with
   the failing section named. On a 100 MiB snapshot (200k x 96, int8) a verified mmap open took 0.019 s
   and a load into memory 0.090 s, warm cache, with identical results ([results/persistence.md](results/persistence.md)).
+- **Deletes** (`mark_deleted`): tombstones, as in hnswlib. Deleted nodes stay in the graph as waypoints
+  but never enter the results; recall@10 over the remaining nodes stayed above 0.95 with a third deleted.
+- **Write-ahead log** (`DurableIndex`): every insert and delete is appended as a CRC32C-checked record and
+  made durable with `fdatasync` before it is applied and acknowledged; `checkpoint()` writes a snapshot
+  and empties the log. Recovery loads the snapshot, skips records it already holds, replays the rest,
+  and cuts a torn or corrupt tail. Tested by SIGKILLing a writer process mid-run: every acknowledged
+  operation came back. 50k x 96 on the VM: 5.3k durable inserts/s (10.1k/s without per-insert sync);
+  recovery 4.8 s from the log alone, 0.007 s from a checkpoint ([results/persistence.md](results/persistence.md)).
 - `vecdex bench`: builds an index and prints recall@k and queries per second for a list of `ef` values;
   `--prefetch-ab` and `--threads-ab` compare prefetch modes or 1- and N-thread-built graphs on the same
   index or in the same process. `tools/compare_hnswlib.py` runs hnswlib on the same files and parameters.
-- 39 unit tests. Every kernel is checked against the scalar reference for every length 0–300 at unaligned
+- 49 unit tests. Every kernel is checked against the scalar reference for every length 0–300 at unaligned
   offsets. CI runs gcc, clang, gcc with ASan + UBSan, and clang with TSan, with `-Wall -Wextra -Wconversion -Werror`.
 
 ## Kernel speed
@@ -211,9 +219,9 @@ build/bench_distance
 
 | Path | What |
 |---|---|
-| `include/vecdex/` | public headers: distance kernels, matrix, I/O, top-k, brute force, HNSW, CRC32C, synthetic data |
-| `src/` | implementations; `persist.cpp` holds snapshots; `distance_avx2.cpp`, `distance_avx512.cpp` and `crc32c_sse42.cpp` are compiled with ISA flags |
-| `tools/vecdex_cli.cpp` | `vecdex gen / gt / recall / bench / info` |
+| `include/vecdex/` | public headers: distance kernels, matrix, I/O, top-k, brute force, HNSW, durable index, CRC32C, synthetic data |
+| `src/` | implementations; `persist.cpp` holds snapshots and `durable.cpp` the write-ahead log; `distance_avx2.cpp`, `distance_avx512.cpp` and `crc32c_sse42.cpp` are compiled with ISA flags |
+| `tools/vecdex_cli.cpp` | `vecdex gen / gt / recall / bench / durable / info` |
 | `tools/compare_hnswlib.py` | the same benchmark run through hnswlib |
 | `tools/summarize_*.py`, `tools/hdf5_to_vecs.py` | medians and tables from benchmark runs; ANN-Benchmarks HDF5 to `.fvecs`/`.ivecs` |
 | `bench/ada/` | Slurm jobs for the Ada cluster (build + ctest gate, datasets, benchmarks, experiments) and what they rely on |

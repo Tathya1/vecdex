@@ -34,7 +34,8 @@ add_library(vecdex
   src/hnsw.cpp
   src/quantizer.cpp
   src/crc32c.cpp
-  src/persist.cpp)
+  src/persist.cpp
+  src/durable.cpp)
 if(VECDEX_X86)
   # Each wide kernel lives in its own file compiled for that ISA; distance.cpp picks one at run time
   # from CPUID, so the library still runs on CPUs without it.
@@ -80,7 +81,8 @@ add_executable(unit_tests
   tests/test_brute_force.cpp
   tests/test_hnsw.cpp
   tests/test_quantizer.cpp
-  tests/test_persist.cpp)
+  tests/test_persist.cpp
+  tests/test_durable.cpp)
 target_link_libraries(unit_tests PRIVATE vecdex)
 target_compile_options(unit_tests PRIVATE ${VECDEX_WARNINGS})
 add_test(NAME unit COMMAND unit_tests)

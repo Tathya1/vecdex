@@ -11,11 +11,15 @@
 //                listed modes in R interleaved rounds on the same index
 //                [--save FILE]                      write a snapshot after building (and quantizing)
 //                [--index FILE [--mmap 1] [--verify 0]]   open a snapshot instead of building
+//   vecdex durable --base B --dir D [--rows N] [--sync 0|1] [--metric M] [--m 16] [--ef-construction 200]
+//                inserts through the write-ahead log, then times recovery from the log alone and
+//                from a checkpoint
 //   vecdex info  FILE.{fvecs,bvecs,ivecs}
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
+#include <filesystem>
 #include <map>
 #include <memory>
 #include <string>
@@ -23,6 +27,7 @@
 
 #include "vecdex/brute_force.hpp"
 #include "vecdex/distance.hpp"
+#include "vecdex/durable.hpp"
 #include "vecdex/hnsw.hpp"
 #include "vecdex/io.hpp"
 #include "vecdex/synthetic.hpp"
@@ -37,6 +42,7 @@ int usage() {
         "  vecdex gen    --rows N --dim D [--clusters C] [--spread S] [--seed X] --out FILE.fvecs\n"
         "  vecdex gt     --base B --queries Q --k K [--metric l2|ip|cosine] [--threads T] --out FILE.ivecs\n"
         "  vecdex recall --result R.ivecs --truth T.ivecs --k K\n"
+        "  vecdex durable --base B --dir D [--rows N] [--sync 0|1] [--metric M] [--m 16] [--ef-construction 200]\n"
         "  vecdex bench  --base B --queries Q --truth T [--metric M] [--m 16] [--ef-construction 200]\n"
         "                [--ef 10,20,40,80,160,320] [--k 10] [--threads 1]\n"
         "                [--quantize int8 [--rerank R] [--drop-full 1]] [--threads-ab 1,16 --rounds R]\n"
@@ -281,6 +287,43 @@ int main(int argc, char** argv) try {
         if (o.count("prefetch")) index.set_search_prefetch(static_cast<int>(num(o, "prefetch", 0)));
         std::printf("search prefetch mode %d\n", index.search_prefetch());
         sweep("");
+        return 0;
+    }
+    if (cmd == "durable") {
+        DurableOptions opts;
+        if (o.count("metric") && !parse_metric(o.at("metric"), opts.metric)) throw std::runtime_error("unknown metric");
+        Matrix base = read_vectors(need(o, "base"), num(o, "rows", static_cast<std::size_t>(-1)));
+        opts.dim = base.dim();
+        opts.capacity = base.rows();
+        opts.params.m = num(o, "m", opts.params.m);
+        opts.params.ef_construction = num(o, "ef-construction", opts.params.ef_construction);
+        opts.sync_every_write = num(o, "sync", 1) == 1;
+        const std::string dir = need(o, "dir");
+        if (std::filesystem::exists(dir) && !std::filesystem::is_empty(dir))
+            throw std::runtime_error(dir + " is not empty");
+        auto secs = [](auto t0) { return std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count(); };
+        {
+            auto d = DurableIndex::open(dir, opts);
+            auto t0 = std::chrono::steady_clock::now();
+            for (std::size_t i = 0; i < base.rows(); ++i) d->add(base.row(i));
+            const double s = secs(t0);
+            std::printf("insert: %zu vectors x %zu dims in %.2f s (%.0f/s), %s, log %.1f MiB\n", base.rows(), base.dim(), s,
+                        static_cast<double>(base.rows()) / s, opts.sync_every_write ? "fdatasync per insert" : "no per-insert sync",
+                        static_cast<double>(d->log_bytes()) / 1048576.0);
+        }
+        {
+            auto t0 = std::chrono::steady_clock::now();
+            auto d = DurableIndex::open(dir, opts);
+            std::printf("recover from log: %.2f s (%zu records replayed; replay rebuilds the graph)\n", secs(t0),
+                        d->recovery().replayed);
+            t0 = std::chrono::steady_clock::now();
+            d->checkpoint();
+            std::printf("checkpoint: %.2f s\n", secs(t0));
+        }
+        auto t0 = std::chrono::steady_clock::now();
+        auto d = DurableIndex::open(dir, opts);
+        std::printf("recover from checkpoint: %.3f s (%zu vectors, %zu records replayed)\n", secs(t0), d->index().size(),
+                    d->recovery().replayed);
         return 0;
     }
     if (cmd == "recall") {

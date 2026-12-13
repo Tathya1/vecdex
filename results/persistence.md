@@ -28,3 +28,38 @@ of the verified paths would be bounded by disk read speed. With `--verify 0`, op
 the header and the per-node levels, and the rest is paged in by the searches themselves. Search QPS
 differed by up to 20% between the three runs, which is within the run-to-run noise of this shared
 VM, so no speed difference between mapped and in-memory searches is claimed.
+
+# Write-ahead log (development VM)
+
+`vecdex durable` inserts through `DurableIndex` (every insert appended to the log, then applied),
+reopens the directory to replay the log, checkpoints, and reopens again. First 50,000 rows of the
+same data, M=16, ef_construction=200, one thread, on the VM's virtio disk (ext4):
+
+```
+vecdex durable --base b.fvecs --rows 50000 --dir dur1 --sync 1
+vecdex durable --base b.fvecs --rows 50000 --dir dur0 --sync 0
+```
+
+| | fdatasync per insert | no per-insert sync |
+|---|---|---|
+| inserts per second | 5,309 | 10,085 |
+| log size | 19.5 MiB | 19.5 MiB |
+| recovery by replaying the whole log | 4.77 s | 4.79 s |
+| checkpoint (snapshot + empty the log) | 0.04 s | 0.03 s |
+| recovery from the checkpoint | 0.007 s | 0.007 s |
+
+The sync roughly halves insert throughput here (about 95 us per fdatasync on this disk; graph
+insertion itself takes about 100 us). Replaying the log means rebuilding the graph insert by insert,
+which is why recovery from a checkpoint is three orders of magnitude faster than from the log
+alone: checkpoints bound the recovery time.
+
+What the tests check (tests/test_durable.cpp): reopen after inserts and deletes reproduces the
+same index (same searches as building it directly); checkpoint then more writes; a crash between
+writing the snapshot and emptying the log (records already in the snapshot are skipped, not
+applied twice); a record cut short at the end of the log and a corrupted record (replay stops
+there and the tail is cut before new appends); and a child process that inserts in a loop is
+killed with SIGKILL at three different points, after which every insert and delete it had
+acknowledged is recovered with its exact vector. In those runs the recovered index always held
+exactly one more insert than was acknowledged: the one in flight had been logged but not yet
+reported. A process kill cannot tear a record (the kernel finishes the write() call), so torn
+records, which a power loss can leave, are tested by truncating the log instead.

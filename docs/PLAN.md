@@ -20,9 +20,8 @@ brute-force baseline (recall) and against hnswlib (speed) on standard ANN-Benchm
   Ada, so the prefetching change was measured with paired timings instead.*
 - [x] **M4: int8 scalar quantization.** Per-dimension min/max quantizer, int8 distance kernels,
   two-phase search (quantized graph search, float re-rank). Memory and recall trade-off measured.
-- [ ] **M5: persistence.** Write-ahead log for inserts and deletes (tombstones), snapshots to an
-  immutable segment loaded with `mmap`, crash recovery, kill-and-recover tests. *Snapshots done
-  (checksummed, atomic replace, load or mmap); the write-ahead log, deletes and crash recovery are not.*
+- [x] **M5: persistence.** Write-ahead log for inserts and deletes (tombstones), snapshots to an
+  immutable segment loaded with `mmap`, crash recovery, kill-and-recover tests.
 - [ ] **M6: benchmarks and write-up.** Python bindings (pybind11) for the ANN-Benchmarks harness;
   recall@10 vs QPS on SIFT1M and GloVe-100 against hnswlib with the same parameters and threads;
   build time and memory; README with results and caveats. *SIFT1M and GloVe-100 against hnswlib
@@ -103,3 +102,9 @@ Cut line if time runs short: keep M1–M4 and M6; PQ and filtered search are out
   load and mmap for float, int8 and codes-only cosine indexes; growing after load equals building
   in one go; empty index; corrupted section, header, truncated, foreign and missing files rejected;
   atomic replace. 200k x 96 timings in results/persistence.md.
+- M5 (part 2) done: deletes as tombstones (filtered level-0 search only while something is deleted;
+  persisted in snapshots), and `DurableIndex`: write-ahead log of CRC32C-framed insert/delete records
+  with sequence numbers, fdatasync before applying (optional), checkpoint = snapshot tagged with the
+  last sequence number + empty log, recovery = load snapshot, skip covered records, replay, cut a
+  torn/corrupt tail. Kill-9 test with a forked writer. `vecdex durable` timings in
+  results/persistence.md.
