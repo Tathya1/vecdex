@@ -1,0 +1,6 @@
+build*/
+*.fvecs
+*.ivecs
+*.bvecs
+data/
+__pycache__/

@@ -1,0 +1,35 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: gcc-release
+            cxx: g++
+            flags: -DCMAKE_BUILD_TYPE=Release
+          - name: clang-release
+            cxx: clang++
+            flags: -DCMAKE_BUILD_TYPE=Release
+          - name: gcc-asan-ubsan
+            cxx: g++
+            flags: -DCMAKE_BUILD_TYPE=Debug -DVECDEX_SANITIZE=ON
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Ninja
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} -DVECDEX_WERROR=ON ${{ matrix.flags }}
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+      - name: CLI smoke test
+        run: |
+          build/vecdex gen --rows 2000 --dim 64 --seed 1 --out base.fvecs
+          build/vecdex gen --rows 50 --dim 64 --seed 2 --out query.fvecs
+          build/vecdex gt --base base.fvecs --queries query.fvecs --k 10 --out gt.ivecs
+          build/vecdex recall --result gt.ivecs --truth gt.ivecs --k 10 | grep "recall@10 = 1.0000"
