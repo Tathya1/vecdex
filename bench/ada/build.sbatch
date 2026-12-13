@@ -45,6 +45,8 @@ echo "$CODE_REV" > "$VX_BUILD/CTEST_PASSED"
 # Python packages for the converter and the hnswlib comparison. hnswlib is only published as source,
 # so pip compiles it here; bench.sbatch recompiles it on the benchmark node (its setup.py adds
 # -march=native, which must match the CPU it runs on).
+# VX_SKIP_PIP=1 skips this, e.g. while benchmark jobs are using the installed packages.
+if [[ -n ${VX_SKIP_PIP:-} ]]; then echo "build OK (pip skipped)"; exit 0; fi
 "$VX_PY" -m pip install --user --upgrade hnswlib h5py numpy
 "$VX_PY" -c 'import hnswlib, h5py, numpy; print("hnswlib", getattr(hnswlib, "__version__", "?"), "h5py", h5py.__version__, "numpy", numpy.__version__)'
 "$VX_PY" -m pip show hnswlib | grep -E '^(Name|Version|Location)'
