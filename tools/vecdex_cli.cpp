@@ -160,6 +160,16 @@ int main(int argc, char** argv) try {
                             indexes.back()->reachable_fraction());
                 std::fflush(stdout);
             }
+            // Work per query for each graph, untimed: distance evaluations, averaged over all queries.
+            for (std::size_t i = 0; i < indexes.size(); ++i) {
+                for (std::size_t ef : efs) {
+                    std::size_t total = 0;
+                    for (std::size_t q = 0; q < queries.rows(); ++q) total += indexes[i]->search_cost(queries.row(q), k, ef);
+                    std::printf("cost build_threads=%zu ef=%-4zu distance_evals_per_query=%.1f\n", counts[i], ef,
+                                static_cast<double>(total) / static_cast<double>(queries.rows()));
+                }
+                std::fflush(stdout);
+            }
             IdMatrix out;
             out.rows = queries.rows();
             out.k = k;

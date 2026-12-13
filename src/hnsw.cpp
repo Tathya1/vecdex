@@ -326,6 +326,28 @@ std::vector<Neighbor> HnswIndex::search(const float* query, std::size_t k, std::
     return found;
 }
 
+std::size_t HnswIndex::search_cost(const float* query, std::size_t k, std::size_t ef) const {
+    if (full_dropped_) throw std::logic_error("search_cost() after drop_full_vectors()");
+    const std::uint64_t e = entry_.load(std::memory_order_acquire);
+    if (entry_level(e) < 0 || k == 0) return 0;
+    std::vector<float> normalized;
+    if (metric_ == Metric::kCosine) {
+        normalized.assign(query, query + dim_);
+        normalize(normalized.data(), dim_);
+        query = normalized.data();
+    }
+    std::size_t evals = 0;
+    auto to_q = [this, query, &evals](std::uint32_t n) {
+        ++evals;
+        return dist(query, n);
+    };
+    Visited visited;
+    const int top_level = entry_level(e);
+    const std::uint32_t start = top_level > 0 ? greedy_descend(to_q, entry_id(e), top_level, 1) : entry_id(e);
+    search_layer(to_q, [](std::uint32_t) { return nullptr; }, 0, start, std::max(ef, k), 0, visited);
+    return evals;
+}
+
 void HnswIndex::quantize() {
     if (full_dropped_) throw std::logic_error("quantize() after drop_full_vectors()");
     const std::size_t n = size();

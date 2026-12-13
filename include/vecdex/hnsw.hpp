@@ -71,6 +71,11 @@ public:
     // slower and more accurate. Thread-safe with respect to other searches.
     std::vector<Neighbor> search(const float* query, std::size_t k, std::size_t ef) const;
 
+    // Number of distance evaluations that search(query, k, ef) makes (greedy descent and level 0):
+    // the same traversal without timing, so two graphs can be compared independently of how fast
+    // the machine fetches their memory. For tools and tests.
+    std::size_t search_cost(const float* query, std::size_t k, std::size_t ef) const;
+
     // ---- int8 quantization (quantizer.hpp) ----
     // Trains a scalar quantizer on the stored vectors and encodes them all. Call after inserting,
     // with no add() running; vectors added later are not encoded.

@@ -337,3 +337,15 @@ TEST(hnsw_search_prefetch_does_not_change_results) {
     try { index.set_search_prefetch(3); } catch (const std::invalid_argument&) { ++threw; }
     CHECK_EQ(threw, 1);
 }
+
+TEST(hnsw_search_cost_counts_distance_evaluations) {
+    const Matrix& base = base10k();
+    const Matrix& queries = queries200();
+    auto owner = build(base, Metric::kL2);
+    const HnswIndex& index = *owner;
+    const std::size_t small = index.search_cost(queries.row(0), 10, 10);
+    const std::size_t large = index.search_cost(queries.row(0), 10, 200);
+    CHECK(small >= 10);           // at least the ef candidates were scored
+    CHECK(large > small);         // a wider beam scores more nodes
+    CHECK(large <= base.rows());  // each node at most once on level 0, plus the descent
+}
