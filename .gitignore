@@ -4,3 +4,4 @@ build*/
 *.bvecs
 data/
 __pycache__/
+vdx-*.log
