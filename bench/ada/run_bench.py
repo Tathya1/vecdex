@@ -52,6 +52,9 @@ def parse(text):
     m = re.search(r"hnswlib index file: " + FLOAT + " MiB", text)
     if m:
         r["hnswlib_index_file_mib"] = float(m.group(1))
+    m = re.search(r"search prefetch mode (\d+)", text)
+    if m:
+        r["prefetch_mode"] = int(m.group(1))
     m = re.search(r", (\w+) kernels", text)
     if m:
         r["kernels"] = m.group(1)

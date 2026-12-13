@@ -21,7 +21,7 @@ mkdir -p "$OUT"
   vx_node_info
   echo "vecdex commit: $(git -C "$VX_SRC" rev-parse HEAD) (last code change: $(vx_code_rev))"
   echo "slurm job: $SLURM_JOB_ID on $SLURM_JOB_NODELIST, ${SLURM_CPUS_PER_TASK} CPUs"
-  echo "other jobs on this node: $(squeue -h -w "$(hostname)" -o '%i %C' | grep -v "^$SLURM_JOB_ID " | awk '{n++; c+=$2} END {print n+0 " jobs, " c+0 " CPUs"}')"
+  echo "node CPUs allocated/idle/other/total: $(sinfo -h -n "$(hostname)" -o %C); $(scontrol show node "$(hostname)" | grep -o -E 'AllocTRES=[^ ]*') (includes this job; squeue hides other users' jobs)"
 } | tee "$OUT/env.txt"
 vx_require_tested_build
 metric=$(vx_fetch_dataset "$VX_DATASET")
@@ -43,6 +43,6 @@ export PYTHONPATH=$PYLIB
 "$VX_PY" "$VX_SRC/bench/ada/run_bench.py" --vecdex "$VX_BUILD/vecdex" --compare "$VX_SRC/tools/compare_hnswlib.py" \
   --python "$VX_PY" --data "$VX_DATA/$VX_DATASET" --name "$VX_DATASET" --metric "$metric" \
   --threads "$SLURM_CPUS_PER_TASK" --reps "${VX_REPS:-3}" --out "$OUT" --scratch "$VX_DATA" ${VX_ONLY:+--only $VX_ONLY}
-echo "other jobs on this node at the end: $(squeue -h -w "$(hostname)" -o '%i %C' | grep -v "^$SLURM_JOB_ID " | awk '{n++; c+=$2} END {print n+0 " jobs, " c+0 " CPUs"}')" | tee -a "$OUT/env.txt"
+echo "at the end, node CPUs allocated/idle/other/total: $(sinfo -h -n "$(hostname)" -o %C)" | tee -a "$OUT/env.txt"
 rm -rf "$PYLIB"
 echo "bench OK: $OUT"
