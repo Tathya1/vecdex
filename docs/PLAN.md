@@ -10,7 +10,7 @@ brute-force baseline (recall) and against hnswlib (speed) on standard ANN-Benchm
   AVX-512 distance kernels (L2, inner product, cosine) with runtime CPU dispatch, brute-force top-k
   (multi-threaded), ground-truth generation, recall harness, kernel microbenchmark, unit tests, CI
   (gcc, clang, ASan/UBSan).
-- [ ] **M2: HNSW, correct first.** Layered graph with the heuristic neighbour selection from the paper
+- [x] **M2: HNSW, correct first.** Layered graph with the heuristic neighbour selection from the paper
   (Malkov & Yashunin, 2016), `M`, `ef_construction`, `ef_search`. Recall vs brute force on synthetic
   data in tests; recall/QPS curves on SIFT1M-style data in the harness.
 - [ ] **M3: fast.** Flat level-0 adjacency next to the vector data (one cache-friendly block per node),
@@ -32,3 +32,13 @@ Cut line if time runs short: keep M1–M4 and M6; PQ and filtered search are out
 - A number goes in the README only if a script in this repo produced it; the setup is stated next to it.
 - Correctness before speed: every optimisation lands with recall unchanged on the same seed.
 - Each commit builds and passes the tests on its own.
+
+## Status log
+
+- M1 done: kernels, exact search, recall harness, CI.
+- M2 done: single-threaded HNSW (insert with the paper's neighbour-selection heuristic, layered
+  search, epoch-tagged visited set). Cross-checked against hnswlib 0.8.0 on identical data and
+  parameters, recall agrees within about 1 point at every ef. On 100k x 128 clustered synthetic data
+  (M=16, ef_construction=200, 1 thread, the 2-vCPU dev VM), vecdex: build 18.7 s, 68.7k QPS at
+  recall@10 0.928 (ef=10); hnswlib: build 25.2 s, 44.6k QPS at 0.934. One run each on easy synthetic
+  data; real comparisons wait for SIFT1M/GloVe in M6.

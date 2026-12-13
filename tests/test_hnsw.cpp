@@ -1,0 +1,169 @@
+#include <stdexcept>
+#include <thread>
+#include <vector>
+
+#include "check.hpp"
+#include "vecdex/brute_force.hpp"
+#include "vecdex/hnsw.hpp"
+#include "vecdex/synthetic.hpp"
+
+using namespace vecdex;
+
+namespace {
+
+HnswIndex build(const Matrix& base, Metric metric, HnswParams params = {.m = 16, .ef_construction = 100, .seed = 1}) {
+    HnswIndex index(base.dim(), metric, base.rows(), params);
+    for (std::size_t i = 0; i < base.rows(); ++i) index.add(base.row(i));
+    return index;
+}
+
+double recall(const HnswIndex& index, const Matrix& queries, const IdMatrix& truth, std::size_t k, std::size_t ef) {
+    IdMatrix got;
+    got.rows = queries.rows();
+    got.k = k;
+    got.ids = std::make_unique<std::uint32_t[]>(got.rows * k);
+    for (std::size_t q = 0; q < queries.rows(); ++q) {
+        auto nn = index.search(queries.row(q), k, ef);
+        for (std::size_t j = 0; j < k; ++j) got.ids[q * k + j] = j < nn.size() ? nn[j].id : UINT32_MAX;
+    }
+    return recall_at_k(got, truth, k);
+}
+
+const Matrix& base10k() {
+    static const Matrix m = clustered_gaussian({.rows = 10000, .dim = 32, .clusters = 50, .spread = 0.5f, .seed = 11});
+    return m;
+}
+const Matrix& queries200() {
+    static const Matrix m = clustered_gaussian({.rows = 200, .dim = 32, .clusters = 50, .spread = 0.5f, .seed = 12});
+    return m;
+}
+
+}  // namespace
+
+TEST(hnsw_recall_rises_with_ef_and_is_high_at_ef_64) {
+    const Matrix& base = base10k();
+    const Matrix& queries = queries200();
+    HnswIndex index = build(base, Metric::kL2);
+    IdMatrix truth = ground_truth(base, queries, 10, Metric::kL2);
+    const double r10 = recall(index, queries, truth, 10, 10);
+    const double r64 = recall(index, queries, truth, 10, 64);
+    const double r256 = recall(index, queries, truth, 10, 256);
+    std::cout << "  recall@10: ef=10 " << r10 << ", ef=64 " << r64 << ", ef=256 " << r256 << '\n';
+    // Reference: hnswlib 0.8.0 with the same data, M=16, ef_construction=100 and seed reaches 0.561 /
+    // 0.910 / 0.995 at these ef values (tools/compare_hnswlib.py). This data set is deliberately hard:
+    // 50 overlapping Gaussian clusters, so many near-ties inside each cluster.
+    CHECK(r10 >= 0.50);
+    CHECK(r64 >= 0.88);
+    CHECK(r256 >= 0.99);
+    CHECK(r10 <= r64 + 1e-9);
+    CHECK(r64 <= r256 + 1e-9);
+}
+
+TEST(hnsw_graph_invariants_hold_and_level0_is_connected) {
+    HnswIndex index = build(base10k(), Metric::kL2);
+    CHECK_EQ(index.check_invariants(), std::string());
+    CHECK(index.reachable_fraction() >= 0.999);
+    const HnswStats s = index.stats();
+    CHECK_EQ(s.nodes, 10000u);
+    CHECK(s.max_level >= 2);  // ln(10000)/ln(16) ~ 3.3
+    // Mean level-0 degree is bounded by 2M and in practice well above M.
+    const double mean_degree = static_cast<double>(s.level0_edges) / 10000.0;
+    CHECK(mean_degree > 8.0 && mean_degree <= 32.0);
+}
+
+TEST(hnsw_inner_product_and_cosine) {
+    const Matrix& base = base10k();
+    const Matrix& queries = queries200();
+    for (Metric metric : {Metric::kInnerProduct, Metric::kCosine}) {
+        HnswIndex index = build(base, metric);
+        Matrix nb = clustered_gaussian({.rows = 10000, .dim = 32, .clusters = 50, .spread = 0.5f, .seed = 11});
+        Matrix nq = clustered_gaussian({.rows = 200, .dim = 32, .clusters = 50, .spread = 0.5f, .seed = 12});
+        if (metric == Metric::kCosine) {
+            for (std::size_t i = 0; i < nb.rows(); ++i) normalize(nb.row(i), nb.dim());
+            for (std::size_t i = 0; i < nq.rows(); ++i) normalize(nq.row(i), nq.dim());
+        }
+        IdMatrix truth = ground_truth(nb, nq, 10, metric);
+        const double r = recall(index, queries, truth, 10, 128);
+        std::cout << "  " << metric_name(metric) << " recall@10 at ef=128: " << r << '\n';
+        // hnswlib on the same data at ef=128: 0.858 for inner product. Maximum-inner-product search is
+        // harder for graph indexes than L2 or cosine, because inner product is not a metric (a point
+        // is not its own nearest neighbour), so the bar is lower there.
+        CHECK(r >= (metric == Metric::kInnerProduct ? 0.83 : 0.95));
+    }
+}
+
+TEST(hnsw_cosine_ignores_vector_length) {
+    HnswIndex index(4, Metric::kCosine, 3);
+    const float a[] = {1, 0, 0, 0}, b[] = {0, 1, 0, 0}, c[] = {0, 0, 5, 5};
+    index.add(a);
+    index.add(b);
+    index.add(c);
+    const float q[] = {0, 0, 0.1f, 0.1f};
+    auto nn = index.search(q, 1, 10);
+    CHECK_EQ(nn.size(), 1u);
+    CHECK_EQ(nn[0].id, 2u);
+    CHECK_NEAR(nn[0].distance, 0.0, 1e-6);
+}
+
+TEST(hnsw_edge_cases) {
+    HnswIndex empty(8, Metric::kL2, 10);
+    const float q[8] = {};
+    CHECK(empty.search(q, 5, 10).empty());
+
+    HnswIndex one(8, Metric::kL2, 2);
+    const float v[8] = {1, 1, 1, 1, 1, 1, 1, 1};
+    CHECK_EQ(one.add(v), 0u);
+    auto nn = one.search(q, 5, 10);  // k larger than the index
+    CHECK_EQ(nn.size(), 1u);
+    CHECK_EQ(nn[0].distance, 8.0f);
+    one.add(v);
+    bool threw = false;
+    try {
+        one.add(v);
+    } catch (const std::length_error&) {
+        threw = true;
+    }
+    CHECK(threw);
+    CHECK_EQ(one.check_invariants(), std::string());
+
+    threw = false;
+    try {
+        HnswIndex bad(8, Metric::kL2, 10, {.m = 1});
+    } catch (const std::invalid_argument&) {
+        threw = true;
+    }
+    CHECK(threw);
+}
+
+TEST(hnsw_build_is_deterministic_for_a_seed) {
+    Matrix base = clustered_gaussian({.rows = 2000, .dim = 16, .clusters = 10, .spread = 0.5f, .seed = 3});
+    HnswIndex a = build(base, Metric::kL2);
+    HnswIndex b = build(base, Metric::kL2);
+    bool same = a.stats().level0_edges == b.stats().level0_edges;
+    for (std::uint32_t id = 0; id < 2000 && same; ++id) same = a.neighbors(id, 0) == b.neighbors(id, 0);
+    CHECK(same);
+}
+
+TEST(hnsw_concurrent_searches_match_serial) {
+    const Matrix& queries = queries200();
+    HnswIndex index = build(base10k(), Metric::kL2);
+    std::vector<std::vector<Neighbor>> serial(queries.rows());
+    for (std::size_t q = 0; q < queries.rows(); ++q) serial[q] = index.search(queries.row(q), 10, 50);
+    std::vector<int> mismatches(4, 0);
+    std::vector<std::thread> threads;
+    for (int t = 0; t < 4; ++t) {
+        threads.emplace_back([&, t] {
+            for (std::size_t q = static_cast<std::size_t>(t); q < queries.rows(); q += 4) {
+                auto got = index.search(queries.row(q), 10, 50);
+                if (got.size() != serial[q].size()) {
+                    ++mismatches[static_cast<std::size_t>(t)];
+                    continue;
+                }
+                for (std::size_t j = 0; j < got.size(); ++j)
+                    mismatches[static_cast<std::size_t>(t)] += got[j].id != serial[q][j].id;
+            }
+        });
+    }
+    for (auto& th : threads) th.join();
+    CHECK_EQ(mismatches[0] + mismatches[1] + mismatches[2] + mismatches[3], 0);
+}

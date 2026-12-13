@@ -3,6 +3,8 @@
 //   vecdex gen   --rows N --dim D [--clusters C] [--spread S] [--seed X] --out FILE.fvecs
 //   vecdex gt    --base B --queries Q --k K [--metric l2|ip|cosine] [--threads T] --out FILE.ivecs
 //   vecdex recall --result R.ivecs --truth T.ivecs --k K
+//   vecdex bench --base B --queries Q --truth T [--metric M] [--m 16] [--ef-construction 200]
+//                [--ef 10,20,40,...] [--k 10]       build an HNSW index, then recall and QPS per ef
 //   vecdex info  FILE.{fvecs,bvecs,ivecs}
 #include <chrono>
 #include <cstdio>
@@ -13,6 +15,7 @@
 
 #include "vecdex/brute_force.hpp"
 #include "vecdex/distance.hpp"
+#include "vecdex/hnsw.hpp"
 #include "vecdex/io.hpp"
 #include "vecdex/synthetic.hpp"
 
@@ -26,6 +29,8 @@ int usage() {
         "  vecdex gen    --rows N --dim D [--clusters C] [--spread S] [--seed X] --out FILE.fvecs\n"
         "  vecdex gt     --base B --queries Q --k K [--metric l2|ip|cosine] [--threads T] --out FILE.ivecs\n"
         "  vecdex recall --result R.ivecs --truth T.ivecs --k K\n"
+        "  vecdex bench  --base B --queries Q --truth T [--metric M] [--m 16] [--ef-construction 200]\n"
+        "                [--ef 10,20,40,80,160,320] [--k 10]\n"
         "  vecdex info   FILE\n",
         stderr);
     return 2;
@@ -102,6 +107,52 @@ int main(int argc, char** argv) try {
         std::fprintf(stderr, "ground truth: %zu queries x %zu base (%s, %s kernels) in %.2f s\n", queries.rows(),
                      base.rows(), std::string(metric_name(metric)).c_str(),
                      std::string(isa_name(Isa::kAuto)).c_str(), s);
+        return 0;
+    }
+    if (cmd == "bench") {
+        Metric metric = Metric::kL2;
+        if (o.count("metric") && !parse_metric(o.at("metric"), metric)) throw std::runtime_error("unknown metric");
+        Matrix base = read_vectors(need(o, "base"));
+        Matrix queries = read_vectors(need(o, "queries"));
+        IdMatrix truth = read_ivecs(need(o, "truth"));
+        const std::size_t k = num(o, "k", 10);
+        HnswParams params;
+        params.m = num(o, "m", params.m);
+        params.ef_construction = num(o, "ef-construction", params.ef_construction);
+        std::vector<std::size_t> efs;
+        {
+            std::string list = o.count("ef") ? o.at("ef") : "10,20,40,80,160,320";
+            for (std::size_t pos = 0; pos <= list.size();) {
+                const std::size_t comma = list.find(',', pos);
+                efs.push_back(std::stoull(list.substr(pos, comma - pos)));
+                if (comma == std::string::npos) break;
+                pos = comma + 1;
+            }
+        }
+        HnswIndex index(base.dim(), metric, base.rows(), params);
+        auto t0 = std::chrono::steady_clock::now();
+        for (std::size_t i = 0; i < base.rows(); ++i) index.add(base.row(i));
+        const double build_s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        const HnswStats st = index.stats();
+        std::printf("vecdex build: %.2f s, 1 thread, %zu vectors x %zu dims, M=%zu, ef_construction=%zu, "
+                    "%s kernels, max level %d, %.1f MiB\n",
+                    build_s, base.rows(), base.dim(), params.m, params.ef_construction,
+                    std::string(isa_name(Isa::kAuto)).c_str(), st.max_level,
+                    static_cast<double>(st.memory_bytes) / (1024.0 * 1024.0));
+        IdMatrix got;
+        got.rows = queries.rows();
+        got.k = k;
+        got.ids = std::make_unique<std::uint32_t[]>(got.rows * k);
+        for (std::size_t ef : efs) {
+            t0 = std::chrono::steady_clock::now();
+            for (std::size_t q = 0; q < queries.rows(); ++q) {
+                auto nn = index.search(queries.row(q), k, ef);
+                for (std::size_t j = 0; j < k; ++j) got.ids[q * k + j] = j < nn.size() ? nn[j].id : UINT32_MAX;
+            }
+            const double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+            std::printf("ef=%-4zu recall@%zu=%.4f qps=%.0f\n", ef, k, recall_at_k(got, truth, k),
+                        static_cast<double>(queries.rows()) / s);
+        }
         return 0;
     }
     if (cmd == "recall") {

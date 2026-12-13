@@ -15,6 +15,7 @@ struct Neighbor {
     friend bool operator<(const Neighbor& a, const Neighbor& b) noexcept {
         return a.distance < b.distance || (a.distance == b.distance && a.id < b.id);
     }
+    friend bool operator>(const Neighbor& a, const Neighbor& b) noexcept { return b < a; }
 };
 
 class TopK {

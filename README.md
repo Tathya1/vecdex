@@ -4,7 +4,7 @@
 with int8 quantization and crash-safe persistence on the way. Accuracy is always measured against exact
 brute-force search, and speed against [hnswlib](https://github.com/nmslib/hnswlib).
 
-> Status: **Milestone 1 of 6** (exact baseline). See [docs/PLAN.md](docs/PLAN.md) for the roadmap.
+> Status: **Milestone 2 of 6** (exact baseline + single-threaded HNSW). See [docs/PLAN.md](docs/PLAN.md) for the roadmap.
 
 ## What works today
 
@@ -14,7 +14,14 @@ brute-force search, and speed against [hnswlib](https://github.com/nmslib/hnswli
 - **Exact k-NN** (brute force with a bounded max-heap) and multi-threaded **ground-truth** generation.
 - **recall@k** scoring, `.fvecs` / `.ivecs` / `.bvecs` I/O (the SIFT1M / ANN-Benchmarks formats), and a
   deterministic clustered-Gaussian data generator that gives the same data with gcc and clang.
-- 14 unit tests. Every kernel is checked against the scalar reference for every length 0–300 at unaligned
+- **HNSW** index (Malkov & Yashunin): exponential level assignment, the paper's neighbour-selection
+  heuristic, greedy descent through upper levels, best-first beam search on level 0. Level-0 links sit in
+  one flat array with a fixed slot per node; the visited set is tagged with an epoch counter, so starting
+  a search costs O(1) instead of clearing an array. Concurrent searches are safe; inserts are
+  single-writer for now.
+- `vecdex bench`: builds an index and prints recall@k and queries per second for a list of `ef` values.
+  `tools/compare_hnswlib.py` runs hnswlib on the same files and parameters.
+- 21 unit tests. Every kernel is checked against the scalar reference for every length 0–300 at unaligned
   offsets. CI runs gcc, clang, and gcc with ASan + UBSan, with `-Wall -Wextra -Wconversion -Werror`.
 
 ## Kernel speed
@@ -33,6 +40,25 @@ reorder a floating-point sum, so it cannot vectorise the reduction. In graph sea
 less than they look, because HNSW traversal is bound by cache misses, not arithmetic; that is what
 Milestone 3 addresses.
 
+## HNSW: first comparison with hnswlib
+
+Same files, same parameters (M=16, ef_construction=200, k=10), one thread each. The data is 100k × 128
+clustered Gaussian vectors (1,000 clusters) with 1,000 perturbed queries, on the 2-vCPU development VM,
+in one run. It is easy, synthetic data, so treat this as a sanity check, not a result; SIFT1M and
+GloVe-100 come in Milestone 6.
+
+| ef | vecdex recall@10 | vecdex QPS | hnswlib recall@10 | hnswlib QPS |
+|---|---|---|---|---|
+| 10 | 0.928 | 68,660 | 0.934 | 44,639 |
+| 20 | 0.987 | 47,487 | 0.986 | 33,043 |
+| 40 | 1.000 | 29,176 | 1.000 | 22,107 |
+| 160 | 1.000 | 7,818 | 1.000 | 6,942 |
+
+Build time: vecdex 18.7 s, hnswlib 25.2 s. The recall columns agree within about one point, which
+is the check that the graph construction is faithful. hnswlib was installed from PyPI (0.8.0) and queried
+through its Python batch API with one thread. vecdex used its AVX-512 kernels; how hnswlib's PyPI build
+was compiled was not checked, which may explain part of the speed gap.
+
 ## Build and use
 
 ```bash
@@ -42,6 +68,7 @@ ctest --test-dir build
 build/vecdex gen --rows 100000 --dim 128 --seed 1 --out base.fvecs
 build/vecdex gen --rows 1000 --dim 128 --seed 2 --out query.fvecs
 build/vecdex gt  --base base.fvecs --queries query.fvecs --k 100 --out gt.ivecs
+build/vecdex bench --base base.fvecs --queries query.fvecs --truth gt.ivecs --ef 10,20,40,80
 build/bench_distance
 ```
 
@@ -49,9 +76,10 @@ build/bench_distance
 
 | Path | What |
 |---|---|
-| `include/vecdex/` | public headers: distance kernels, matrix, I/O, top-k, brute force, synthetic data |
+| `include/vecdex/` | public headers: distance kernels, matrix, I/O, top-k, brute force, HNSW, synthetic data |
 | `src/` | implementations; `distance_avx2.cpp` / `distance_avx512.cpp` are compiled with ISA flags |
-| `tools/vecdex_cli.cpp` | `vecdex gen / gt / recall / info` |
+| `tools/vecdex_cli.cpp` | `vecdex gen / gt / recall / bench / info` |
+| `tools/compare_hnswlib.py` | the same benchmark run through hnswlib |
 | `bench/` | microbenchmarks |
 | `tests/` | unit tests (dependency-free harness) |
 
