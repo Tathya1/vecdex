@@ -44,14 +44,15 @@ DotU8Fn dot_u8_fn(Isa isa) noexcept {
     return &dot_u8_scalar;
 }
 
-ScalarQuantizer::ScalarQuantizer(const Matrix& sample) {
-    if (sample.empty()) throw std::invalid_argument("cannot train a quantizer on no data");
-    const std::size_t dim = sample.dim();
+ScalarQuantizer::ScalarQuantizer(const Matrix& sample) : ScalarQuantizer(sample.data(), sample.rows(), sample.dim()) {}
+
+ScalarQuantizer::ScalarQuantizer(const float* rows, std::size_t n, std::size_t dim) {
+    if (n == 0 || dim == 0) throw std::invalid_argument("cannot train a quantizer on no data");
     std::vector<float> hi(dim);
-    lo_.assign(sample.row(0), sample.row(0) + dim);
-    hi.assign(sample.row(0), sample.row(0) + dim);
-    for (std::size_t r = 1; r < sample.rows(); ++r) {
-        const float* v = sample.row(r);
+    lo_.assign(rows, rows + dim);
+    hi.assign(rows, rows + dim);
+    for (std::size_t r = 1; r < n; ++r) {
+        const float* v = rows + r * dim;
         for (std::size_t i = 0; i < dim; ++i) {
             lo_[i] = std::min(lo_[i], v[i]);
             hi[i] = std::max(hi[i], v[i]);

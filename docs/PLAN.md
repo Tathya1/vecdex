@@ -93,7 +93,7 @@ Cut line if time runs short: keep M1–M4 and M6; PQ and filtered search are out
   - Next: place index memory deliberately after a parallel build (or interleave it) and recheck the
     remaining 2-3%; find what is left of the GloVe gap to hnswlib (try -DVECDEX_NATIVE=ON, and the
     AVX2 kernels' tail handling for dim 100); avoid the full copy of the vectors in quantize() (554 MiB higher peak RSS
-    for int8 runs on SIFT); arena allocation; the pybind11 bindings for the ANN-Benchmarks harness.
+    for int8 runs on SIFT; *removed 2026-12-14, peak RSS to be re-measured on Ada*); arena allocation; the pybind11 bindings for the ANN-Benchmarks harness.
 - M5 (part 1) done: snapshots. One file per index, sections 64-byte aligned and CRC32C-checked
   (SSE4.2 when available), written to a temporary file, fsynced, renamed and the directory fsynced.
   `load()` copies into a growable index; `open_mmap()` uses the vectors, level-0 links and codes in

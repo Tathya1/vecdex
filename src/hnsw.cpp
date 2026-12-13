@@ -383,10 +383,9 @@ void HnswIndex::quantize() {
     if (full_dropped_) throw std::logic_error("quantize() after drop_full_vectors()");
     const std::size_t n = size();
     if (n == 0) throw std::logic_error("quantize() on an empty index");
-    // Train on the stored (for cosine: already normalised) vectors.
-    Matrix sample(n, dim_);
-    std::memcpy(sample.data(), vec_, n * dim_ * sizeof(float));
-    quantizer_ = ScalarQuantizer(sample);
+    // Train on the stored (for cosine: already normalised) vectors in place. A copy here used to
+    // raise peak RSS by 554 MiB in the SIFT1M int8 runs.
+    quantizer_ = ScalarQuantizer(vec_, n, dim_);
     codes_.assign(n * dim_, 0);
     for (std::size_t i = 0; i < n; ++i) quantizer_.encode(vec(static_cast<std::uint32_t>(i)), codes_.data() + i * dim_);
     code_ = codes_.data();
