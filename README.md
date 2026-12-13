@@ -46,6 +46,9 @@ brute-force search, and speed against [hnswlib](https://github.com/nmslib/hnswli
   and cuts a torn or corrupt tail. Tested by SIGKILLing a writer process mid-run: every acknowledged
   operation came back. 50k x 96 on the VM: 5.3k durable inserts/s (10.1k/s without per-insert sync);
   recovery 4.8 s from the log alone, 0.007 s from a checkpoint ([results/persistence.md](results/persistence.md)).
+- **Python bindings** (pybind11, `pip install .`): `vecdex.Index` and `vecdex.DurableIndex` over NumPy
+  arrays: single and batch insert/search (batches run on C++ threads with the GIL released), int8,
+  deletes, snapshots and mmap. Tested with pytest against NumPy brute force.
 - `vecdex bench`: builds an index and prints recall@k and queries per second for a list of `ef` values;
   `--prefetch-ab` and `--threads-ab` compare prefetch modes or 1- and N-thread-built graphs on the same
   index or in the same process. `tools/compare_hnswlib.py` runs hnswlib on the same files and parameters.
@@ -215,12 +218,27 @@ build/vecdex bench --index index.vdx --mmap 1 --queries query.fvecs --truth gt.i
 build/bench_distance
 ```
 
+From Python:
+
+```python
+import numpy as np, vecdex   # pip install .   (builds the C++ extension)
+
+index = vecdex.Index(dim=128, metric="l2", capacity=100_000)
+index.add_batch(vectors)                          # float32 (n, 128); threads=0 uses all cores
+ids, distances = index.search_batch(queries, k=10, ef=64)
+index.save("index.vdx"); mapped = vecdex.Index.open_mmap("index.vdx")
+
+db = vecdex.DurableIndex("db/", dim=128, capacity=100_000)   # write-ahead log + snapshots
+db.add(vector); db.remove(3); db.checkpoint()
+```
+
 ## Layout
 
 | Path | What |
 |---|---|
 | `include/vecdex/` | public headers: distance kernels, matrix, I/O, top-k, brute force, HNSW, durable index, CRC32C, synthetic data |
 | `src/` | implementations; `persist.cpp` holds snapshots and `durable.cpp` the write-ahead log; `distance_avx2.cpp`, `distance_avx512.cpp` and `crc32c_sse42.cpp` are compiled with ISA flags |
+| `python/` | pybind11 module (`bindings.cpp`), package and pytest tests |
 | `tools/vecdex_cli.cpp` | `vecdex gen / gt / recall / bench / durable / info` |
 | `tools/compare_hnswlib.py` | the same benchmark run through hnswlib |
 | `tools/summarize_*.py`, `tools/hdf5_to_vecs.py` | medians and tables from benchmark runs; ANN-Benchmarks HDF5 to `.fvecs`/`.ivecs` |

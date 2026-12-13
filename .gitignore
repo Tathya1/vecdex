@@ -5,3 +5,7 @@ build*/
 data/
 __pycache__/
 vdx-*.log
+
+# Python build
+/dist/
+*.egg-info/

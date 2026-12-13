@@ -1,0 +1,25 @@
+[build-system]
+requires = ["scikit-build-core>=0.10", "pybind11>=2.12"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "vecdex"
+version = "0.1.0"
+description = "HNSW vector search in C++20: SIMD kernels, int8 quantization, deletes, snapshots, write-ahead log"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.22"]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[tool.scikit-build]
+cmake.version = ">=3.20"
+cmake.args = ["-DVECDEX_PYTHON=ON"]
+build.targets = ["_vecdex"]
+install.components = []
+wheel.packages = ["python/vecdex"]
+
+[tool.pytest.ini_options]
+testpaths = ["python/tests"]

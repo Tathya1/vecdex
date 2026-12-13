@@ -25,7 +25,7 @@ brute-force baseline (recall) and against hnswlib (speed) on standard ANN-Benchm
 - [ ] **M6: benchmarks and write-up.** Python bindings (pybind11) for the ANN-Benchmarks harness;
   recall@10 vs QPS on SIFT1M and GloVe-100 against hnswlib with the same parameters and threads;
   build time and memory; README with results and caveats. *SIFT1M and GloVe-100 against hnswlib
-  done on Ada through the CLI (results/); the pybind11 bindings and the ANN-Benchmarks harness are not.*
+  done on Ada through the CLI (results/); pybind11 bindings done; an ANN-Benchmarks adapter is not.*
 
 Cut line if time runs short: keep M1–M4 and M6; PQ and filtered search are out of scope.
 
@@ -108,3 +108,7 @@ Cut line if time runs short: keep M1–M4 and M6; PQ and filtered search are out
   last sequence number + empty log, recovery = load snapshot, skip covered records, replay, cut a
   torn/corrupt tail. Kill-9 test with a forked writer. `vecdex durable` timings in
   results/persistence.md.
+- M6: pybind11 bindings. `pip install .` (scikit-build-core) builds `vecdex._vecdex`; `Index` and
+  `DurableIndex` take NumPy arrays; batch insert/search release the GIL and use C++ threads. pytest
+  checks recall against NumPy brute force, int8, deletes, snapshots/mmap and the durable index. CI
+  job builds the wheel and runs them.

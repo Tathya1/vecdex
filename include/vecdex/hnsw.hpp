@@ -103,6 +103,7 @@ public:
 
     std::size_t size() const noexcept { return std::min(next_id_.load(std::memory_order_acquire), capacity_); }
     std::size_t dim() const noexcept { return dim_; }
+    std::size_t capacity() const noexcept { return capacity_; }
     Metric metric() const noexcept { return metric_; }
     const HnswParams& params() const noexcept { return params_; }
     HnswStats stats() const;
