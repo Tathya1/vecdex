@@ -30,6 +30,7 @@
 
 #include "vecdex/distance.hpp"
 #include "vecdex/matrix.hpp"
+#include "vecdex/quantizer.hpp"
 #include "vecdex/topk.hpp"
 
 namespace vecdex {
@@ -45,7 +46,10 @@ struct HnswStats {
     int max_level = -1;
     std::size_t level0_edges = 0;
     std::size_t upper_edges = 0;
-    std::size_t memory_bytes = 0;  // vectors + links
+    std::size_t memory_bytes = 0;  // full vectors + codes + links
+    std::size_t vector_bytes = 0;  // full-precision vectors (0 after drop_full_vectors)
+    std::size_t code_bytes = 0;    // int8 codes (0 until quantize)
+    std::size_t link_bytes = 0;
 };
 
 class HnswIndex {
@@ -66,6 +70,21 @@ public:
     // The (approximately) k nearest vectors, closest first. ef >= k is the beam width: larger is
     // slower and more accurate. Thread-safe with respect to other searches.
     std::vector<Neighbor> search(const float* query, std::size_t k, std::size_t ef) const;
+
+    // ---- int8 quantization (quantizer.hpp) ----
+    // Trains a scalar quantizer on the stored vectors and encodes them all. Call after inserting,
+    // with no add() running; vectors added later are not encoded.
+    void quantize();
+    bool quantized() const noexcept { return !codes_.empty(); }
+    // Graph search over the int8 codes (beam width ef), then the best `rerank` candidates are
+    // re-scored with the full-precision vectors and the top k returned. rerank = 0 skips re-ranking
+    // (the distances returned are then approximate); otherwise rerank is raised to at least k.
+    std::vector<Neighbor> search_quantized(const float* query, std::size_t k, std::size_t ef,
+                                           std::size_t rerank) const;
+    // Frees the full-precision vectors, leaving only the codes (4x less vector memory). Afterwards
+    // only search_quantized(..., rerank = 0) works; add(), search() and re-ranking throw.
+    void drop_full_vectors();
+    bool has_full_vectors() const noexcept { return !full_dropped_; }
 
     std::size_t size() const noexcept { return std::min(next_id_.load(std::memory_order_acquire), capacity_); }
     std::size_t dim() const noexcept { return dim_; }
@@ -123,9 +142,13 @@ private:
     const std::uint32_t* links(std::uint32_t id, int level) const noexcept;
     std::size_t link_capacity(int level) const noexcept { return level == 0 ? max_m0_ : max_m_; }
 
-    std::uint32_t greedy_descend(const float* q, std::uint32_t entry, int from_level, int to_level) const;
+    // Both take the distance as a callable `float(std::uint32_t id)`, so the same code walks the
+    // graph with full-precision vectors or with int8 codes.
+    template <typename Dist>
+    std::uint32_t greedy_descend(Dist&& dist_to, std::uint32_t entry, int from_level, int to_level) const;
     // Best-first search on one level; returns up to ef nearest, unsorted (as a max-heap).
-    std::vector<Neighbor> search_layer(const float* q, std::uint32_t entry, std::size_t ef, int level,
+    template <typename Dist>
+    std::vector<Neighbor> search_layer(Dist&& dist_to, std::uint32_t entry, std::size_t ef, int level,
                                        Visited& visited) const;
     // The neighbour-selection heuristic (Algorithm 4 of the paper): keep a candidate only if it is
     // closer to the base point than to every neighbour already kept. It spreads links across
@@ -152,6 +175,10 @@ private:
     std::atomic<std::uint64_t> entry_{0};  // pack(id, level); level -1 while empty
     std::mutex top_mutex_;                 // held while inserting a node above the top level
     std::unique_ptr<std::mutex[]> stripes_;
+
+    ScalarQuantizer quantizer_;
+    std::vector<std::uint8_t> codes_;  // size() * dim, after quantize()
+    bool full_dropped_ = false;
 };
 
 }  // namespace vecdex

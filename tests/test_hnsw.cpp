@@ -235,3 +235,75 @@ TEST(hnsw_searches_run_safely_during_inserts) {
     CHECK_EQ(index.size(), 10000u);
     CHECK_EQ(index.check_invariants(), std::string());
 }
+
+namespace {
+
+double recall_quantized(const HnswIndex& index, const Matrix& queries, const IdMatrix& truth, std::size_t k,
+                        std::size_t ef, std::size_t rerank) {
+    IdMatrix got;
+    got.rows = queries.rows();
+    got.k = k;
+    got.ids = std::make_unique<std::uint32_t[]>(got.rows * k);
+    for (std::size_t q = 0; q < queries.rows(); ++q) {
+        auto nn = index.search_quantized(queries.row(q), k, ef, rerank);
+        for (std::size_t j = 0; j < k; ++j) got.ids[q * k + j] = j < nn.size() ? nn[j].id : UINT32_MAX;
+    }
+    return recall_at_k(got, truth, k);
+}
+
+}  // namespace
+
+TEST(hnsw_int8_search_with_rerank_matches_float_recall) {
+    const Matrix& base = base10k();
+    const Matrix& queries = queries200();
+    IdMatrix truth = ground_truth(base, queries, 10, Metric::kL2);
+    auto owner = build(base, Metric::kL2);
+    HnswIndex& index = *owner;
+    const double full = recall(index, queries, truth, 10, 64);
+    index.quantize();
+    const double plain = recall_quantized(index, queries, truth, 10, 64, 0);
+    const double reranked = recall_quantized(index, queries, truth, 10, 64, 64);
+    std::cout << "  recall@10 at ef=64: float " << full << ", int8 " << plain << ", int8 + re-rank " << reranked
+              << '\n';
+    CHECK(reranked >= full - 0.01);  // re-ranking recovers what quantization loses
+    CHECK(plain >= full - 0.10);     // and quantization alone loses little
+    // Re-ranked results carry exact distances, sorted.
+    auto nn = index.search_quantized(queries.row(0), 10, 64, 64);
+    CHECK_EQ(nn.size(), 10u);
+    CHECK_NEAR(nn[0].distance, l2_scalar(queries.row(0), index.vector(nn[0].id), base.dim()), 1e-3);
+}
+
+TEST(hnsw_drop_full_vectors_keeps_int8_search_working) {
+    const Matrix& base = base10k();
+    const Matrix& queries = queries200();
+    IdMatrix truth = ground_truth(base, queries, 10, Metric::kL2);
+    auto owner = build(base, Metric::kL2);
+    HnswIndex& index = *owner;
+    index.quantize();
+    const HnswStats before = index.stats();
+    const double r_before = recall_quantized(index, queries, truth, 10, 64, 0);
+    index.drop_full_vectors();
+    const HnswStats after = index.stats();
+    CHECK_EQ(after.vector_bytes, 0u);
+    CHECK_EQ(after.code_bytes, before.vector_bytes / 4);
+    CHECK_NEAR(recall_quantized(index, queries, truth, 10, 64, 0), r_before, 1e-12);
+    int threw = 0;
+    try { index.search(queries.row(0), 10, 64); } catch (const std::logic_error&) { ++threw; }
+    try { index.search_quantized(queries.row(0), 10, 64, 64); } catch (const std::logic_error&) { ++threw; }
+    try { index.add(base.row(0)); } catch (const std::logic_error&) { ++threw; }
+    CHECK_EQ(threw, 3);
+}
+
+TEST(hnsw_int8_cosine) {
+    Matrix nb = clustered_gaussian({.rows = 10000, .dim = 32, .clusters = 50, .spread = 0.5f, .seed = 11});
+    Matrix nq = clustered_gaussian({.rows = 200, .dim = 32, .clusters = 50, .spread = 0.5f, .seed = 12});
+    auto owner = build(nb, Metric::kCosine);
+    HnswIndex& index = *owner;
+    for (std::size_t i = 0; i < nb.rows(); ++i) normalize(nb.row(i), nb.dim());
+    for (std::size_t i = 0; i < nq.rows(); ++i) normalize(nq.row(i), nq.dim());
+    IdMatrix truth = ground_truth(nb, nq, 10, Metric::kCosine);
+    index.quantize();
+    const double r = recall_quantized(index, queries200(), truth, 10, 128, 128);
+    std::cout << "  cosine int8 + re-rank recall@10 at ef=128: " << r << '\n';
+    CHECK(r >= 0.95);
+}

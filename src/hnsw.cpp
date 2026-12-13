@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstring>
 #include <functional>
+#include <limits>
 #include <queue>
 #include <stdexcept>
 #include <string>
@@ -86,9 +87,10 @@ std::vector<std::uint32_t> HnswIndex::neighbors(std::uint32_t id, int level) con
     return out;
 }
 
-std::uint32_t HnswIndex::greedy_descend(const float* q, std::uint32_t entry, int from_level, int to_level) const {
+template <typename Dist>
+std::uint32_t HnswIndex::greedy_descend(Dist&& dist_to, std::uint32_t entry, int from_level, int to_level) const {
     std::uint32_t cur = entry;
-    float cur_d = dist(q, cur);
+    float cur_d = dist_to(cur);
     for (int level = from_level; level >= to_level; --level) {
         for (bool changed = true; changed;) {
             changed = false;
@@ -96,7 +98,7 @@ std::uint32_t HnswIndex::greedy_descend(const float* q, std::uint32_t entry, int
             const std::uint32_t cnt = load(l[0]);
             for (std::uint32_t i = 1; i <= cnt; ++i) {
                 const std::uint32_t n = load(l[i]);
-                const float d = dist(q, n);
+                const float d = dist_to(n);
                 if (d < cur_d) {
                     cur_d = d;
                     cur = n;
@@ -108,11 +110,12 @@ std::uint32_t HnswIndex::greedy_descend(const float* q, std::uint32_t entry, int
     return cur;
 }
 
-std::vector<Neighbor> HnswIndex::search_layer(const float* q, std::uint32_t entry, std::size_t ef, int level,
+template <typename Dist>
+std::vector<Neighbor> HnswIndex::search_layer(Dist&& dist_to, std::uint32_t entry, std::size_t ef, int level,
                                               Visited& visited) const {
     visited.reset(capacity_);
     visited.test_and_set(entry);
-    const Neighbor first{dist(q, entry), entry};
+    const Neighbor first{dist_to(entry), entry};
     // candidates: closest first (min-heap); results: farthest first (max-heap) holding the best ef.
     std::priority_queue<Neighbor, std::vector<Neighbor>, std::greater<Neighbor>> candidates;
     std::vector<Neighbor> results;
@@ -129,7 +132,7 @@ std::vector<Neighbor> HnswIndex::search_layer(const float* q, std::uint32_t entr
         for (std::uint32_t i = 1; i <= cnt; ++i) {
             const std::uint32_t n = load(l[i]);
             if (visited.test_and_set(n)) continue;
-            const float d = dist(q, n);
+            const float d = dist_to(n);
             if (results.size() < ef || d < results.front().distance) {
                 candidates.push({d, n});
                 results.push_back({d, n});
@@ -215,6 +218,7 @@ void HnswIndex::connect(std::uint32_t id, int level, std::vector<Neighbor>& cand
 }
 
 std::uint32_t HnswIndex::add(const float* vec) {
+    if (full_dropped_) throw std::logic_error("add() after drop_full_vectors()");
     const std::size_t id = next_id_.fetch_add(1, std::memory_order_acq_rel);
     if (id >= capacity_) throw std::length_error("HNSW index is full");
     insert(static_cast<std::uint32_t>(id), vec);
@@ -262,9 +266,10 @@ void HnswIndex::insert(std::uint32_t id, const float* vec) {
     const int top_level = entry_level(e);
     std::uint32_t cur = entry_id(e);
     thread_local Visited visited;
-    if (level < top_level) cur = greedy_descend(v, cur, top_level, level + 1);
+    auto to_v = [this, v](std::uint32_t n) { return dist(v, n); };
+    if (level < top_level) cur = greedy_descend(to_v, cur, top_level, level + 1);
     for (int lc = std::min(level, top_level); lc >= 0; --lc) {
-        std::vector<Neighbor> found = search_layer(v, cur, params_.ef_construction, lc, visited);
+        std::vector<Neighbor> found = search_layer(to_v, cur, params_.ef_construction, lc, visited);
         cur = std::min_element(found.begin(), found.end())->id;
         connect(id, lc, found);
     }
@@ -272,6 +277,7 @@ void HnswIndex::insert(std::uint32_t id, const float* vec) {
 }
 
 std::vector<Neighbor> HnswIndex::search(const float* query, std::size_t k, std::size_t ef) const {
+    if (full_dropped_) throw std::logic_error("search() after drop_full_vectors(): use search_quantized");
     const std::uint64_t e = entry_.load(std::memory_order_acquire);
     if (entry_level(e) < 0 || k == 0) return {};
     std::vector<float> normalized;
@@ -281,10 +287,63 @@ std::vector<Neighbor> HnswIndex::search(const float* query, std::size_t k, std::
         query = normalized.data();
     }
     thread_local Visited visited;
+    auto to_q = [this, query](std::uint32_t n) { return dist(query, n); };
     const int top_level = entry_level(e);
-    const std::uint32_t start = top_level > 0 ? greedy_descend(query, entry_id(e), top_level, 1) : entry_id(e);
-    std::vector<Neighbor> found = search_layer(query, start, std::max(ef, k), 0, visited);
+    const std::uint32_t start = top_level > 0 ? greedy_descend(to_q, entry_id(e), top_level, 1) : entry_id(e);
+    std::vector<Neighbor> found = search_layer(to_q, start, std::max(ef, k), 0, visited);
     std::sort(found.begin(), found.end());
+    if (found.size() > k) found.resize(k);
+    return found;
+}
+
+void HnswIndex::quantize() {
+    if (full_dropped_) throw std::logic_error("quantize() after drop_full_vectors()");
+    const std::size_t n = size();
+    if (n == 0) throw std::logic_error("quantize() on an empty index");
+    // Train on the stored (for cosine: already normalised) vectors.
+    Matrix sample(n, dim_);
+    std::memcpy(sample.data(), vectors_.data(), n * dim_ * sizeof(float));
+    quantizer_ = ScalarQuantizer(sample);
+    codes_.assign(n * dim_, 0);
+    for (std::size_t i = 0; i < n; ++i) quantizer_.encode(vectors_.row(i), codes_.data() + i * dim_);
+}
+
+void HnswIndex::drop_full_vectors() {
+    if (!quantized()) throw std::logic_error("drop_full_vectors() before quantize()");
+    vectors_ = Matrix();
+    full_dropped_ = true;
+}
+
+std::vector<Neighbor> HnswIndex::search_quantized(const float* query, std::size_t k, std::size_t ef,
+                                                  std::size_t rerank) const {
+    if (!quantized()) throw std::logic_error("search_quantized() before quantize()");
+    if (rerank > 0 && full_dropped_) throw std::logic_error("re-ranking needs the full vectors");
+    const std::uint64_t e = entry_.load(std::memory_order_acquire);
+    if (entry_level(e) < 0 || k == 0) return {};
+    std::vector<float> normalized;
+    if (metric_ == Metric::kCosine) {
+        normalized.assign(query, query + dim_);
+        normalize(normalized.data(), dim_);
+        query = normalized.data();
+    }
+    const ScalarQuantizer::Query prepared = quantizer_.prepare(query, metric_);
+    const std::size_t coded = codes_.size() / dim_;
+    auto to_q = [&](std::uint32_t n) {
+        // A node inserted after quantize() has no code: rank it last rather than read past the end.
+        return n < coded ? quantizer_.distance(prepared, codes_.data() + std::size_t(n) * dim_)
+                         : std::numeric_limits<float>::infinity();
+    };
+    thread_local Visited visited;
+    const int top_level = entry_level(e);
+    const std::uint32_t start = top_level > 0 ? greedy_descend(to_q, entry_id(e), top_level, 1) : entry_id(e);
+    std::vector<Neighbor> found = search_layer(to_q, start, std::max({ef, k, rerank}), 0, visited);
+    std::sort(found.begin(), found.end());
+    if (rerank > 0) {
+        // Exact distances for the best `rerank` approximate candidates, then the top k of those.
+        found.resize(std::min(found.size(), std::max(rerank, k)));
+        for (Neighbor& nb : found) nb.distance = dist(query, nb.id);
+        std::sort(found.begin(), found.end());
+    }
     if (found.size() > k) found.resize(k);
     return found;
 }
@@ -298,8 +357,11 @@ HnswStats HnswIndex::stats() const {
         s.level0_edges += load(links0(id)[0]);
         for (int l = 1; l <= levels_[id]; ++l) s.upper_edges += load(links(id, l)[0]);
     }
-    s.memory_bytes = n * dim_ * sizeof(float) + n * (max_m0_ + 1) * sizeof(std::uint32_t);
-    for (std::uint32_t id = 0; id < n; ++id) s.memory_bytes += upper_[id].size() * sizeof(std::uint32_t);
+    s.vector_bytes = full_dropped_ ? 0 : n * dim_ * sizeof(float);
+    s.code_bytes = codes_.size();
+    s.link_bytes = n * (max_m0_ + 1) * sizeof(std::uint32_t);
+    for (std::uint32_t id = 0; id < n; ++id) s.link_bytes += upper_[id].size() * sizeof(std::uint32_t);
+    s.memory_bytes = s.vector_bytes + s.code_bytes + s.link_bytes;
     return s;
 }
 

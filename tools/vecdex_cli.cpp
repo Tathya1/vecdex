@@ -31,6 +31,7 @@ int usage() {
         "  vecdex recall --result R.ivecs --truth T.ivecs --k K\n"
         "  vecdex bench  --base B --queries Q --truth T [--metric M] [--m 16] [--ef-construction 200]\n"
         "                [--ef 10,20,40,80,160,320] [--k 10] [--threads 1]\n"
+        "                [--quantize int8 [--rerank R] [--drop-full 1]]\n"
         "  vecdex info   FILE\n",
         stderr);
     return 2;
@@ -140,14 +141,28 @@ int main(int argc, char** argv) try {
                     build_s, threads, base.rows(), base.dim(), params.m, params.ef_construction,
                     std::string(isa_name(Isa::kAuto)).c_str(), st.max_level,
                     static_cast<double>(st.memory_bytes) / (1024.0 * 1024.0));
+        // --quantize int8: search the int8 codes; --rerank R re-scores the best R with full vectors
+        // (default: ef; 0 = off); --drop-full frees the full vectors first (implies --rerank 0).
+        const bool int8 = o.count("quantize") && o.at("quantize") == "int8";
+        if (o.count("quantize") && !int8) throw std::runtime_error("--quantize supports only int8");
+        const bool drop = o.count("drop-full") && o.at("drop-full") == "1";
+        if (int8) {
+            index.quantize();
+            if (drop) index.drop_full_vectors();
+            const HnswStats q = index.stats();
+            std::printf("int8: vectors %.1f MiB, codes %.1f MiB, links %.1f MiB%s\n",
+                        static_cast<double>(q.vector_bytes) / 1048576.0, static_cast<double>(q.code_bytes) / 1048576.0,
+                        static_cast<double>(q.link_bytes) / 1048576.0, drop ? " (full vectors dropped)" : "");
+        }
         IdMatrix got;
         got.rows = queries.rows();
         got.k = k;
         got.ids = std::make_unique<std::uint32_t[]>(got.rows * k);
         for (std::size_t ef : efs) {
+            const std::size_t rerank = drop ? 0 : num(o, "rerank", ef);
             t0 = std::chrono::steady_clock::now();
             for (std::size_t q = 0; q < queries.rows(); ++q) {
-                auto nn = index.search(queries.row(q), k, ef);
+                auto nn = int8 ? index.search_quantized(queries.row(q), k, ef, rerank) : index.search(queries.row(q), k, ef);
                 for (std::size_t j = 0; j < k; ++j) got.ids[q * k + j] = j < nn.size() ? nn[j].id : UINT32_MAX;
             }
             const double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();

@@ -4,7 +4,7 @@
 with int8 quantization and crash-safe persistence on the way. Accuracy is always measured against exact
 brute-force search, and speed against [hnswlib](https://github.com/nmslib/hnswlib).
 
-> Status: **Milestone 3 of 6 in progress** (exact baseline, HNSW, concurrent inserts and searches). See [docs/PLAN.md](docs/PLAN.md) for the roadmap.
+> Status: **Milestones 1, 2 and 4 done, Milestone 3 half done** (exact baseline, HNSW, concurrent inserts and searches, int8 quantization). See [docs/PLAN.md](docs/PLAN.md) for the roadmap.
 
 ## What works today
 
@@ -23,9 +23,14 @@ brute-force search, and speed against [hnswlib](https://github.com/nmslib/hnswli
   published. Writers lock one node at a time from a striped mutex table. Parallel build on 100k × 128
   took 20.5 s with 1 thread and 10.0 s with 2 (the VM has 2 vCPUs), with the same recall. A CI job runs
   the tests under ThreadSanitizer, including searches running during inserts.
+- **int8 scalar quantization.** Each component is stored as one byte using per-dimension ranges. Queries
+  stay in float and are compared with the codes directly (asymmetric distance, AVX2/AVX-512 kernels that
+  widen bytes to floats). `search_quantized` walks the graph on the codes, then re-scores the best
+  candidates with the full vectors. Alternatively, `drop_full_vectors()` keeps only the codes: 4× less
+  vector memory, with recall capped by the quantization error (0.98 on the test data below).
 - `vecdex bench`: builds an index and prints recall@k and queries per second for a list of `ef` values.
   `tools/compare_hnswlib.py` runs hnswlib on the same files and parameters.
-- 23 unit tests. Every kernel is checked against the scalar reference for every length 0–300 at unaligned
+- 30 unit tests. Every kernel is checked against the scalar reference for every length 0–300 at unaligned
   offsets. CI runs gcc, clang, gcc with ASan + UBSan, and clang with TSan, with `-Wall -Wextra -Wconversion -Werror`.
 
 ## Kernel speed
@@ -62,6 +67,22 @@ Build time: vecdex 18.7 s, hnswlib 25.2 s. The recall columns agree within about
 is the check that the graph construction is faithful. hnswlib was installed from PyPI (0.8.0) and queried
 through its Python batch API with one thread. vecdex used its AVX-512 kernels; how hnswlib's PyPI build
 was compiled was not checked, which may explain part of the speed gap.
+
+### int8 on the same data
+
+Same 100k × 128 set, M=16, ef_construction=200, 2 build threads, 1 search thread, one run:
+
+| ef | float recall | float QPS | int8 + re-rank recall | QPS | int8 only recall | QPS |
+|---|---|---|---|---|---|---|
+| 10 | 0.928 | 49,807 | 0.918 | 50,775 | 0.918 | 51,282 |
+| 20 | 0.987 | 35,524 | 0.984 | 38,593 | 0.967 | 40,606 |
+| 40 | 1.000 | 21,816 | 1.000 | 21,122 | 0.980 | 25,774 |
+| 80 | 1.000 | 13,303 | 1.000 | 12,129 | 0.980 | 15,351 |
+
+Vector memory: 48.8 MiB as float, 12.2 MiB as int8 codes (graph links: 13.0 MiB either way). On this
+small set the float index already runs from cache, so int8 buys memory, not speed. The memory-bound case
+(SIFT1M and up) is still to be measured. The float QPS here are lower than in the first table because
+these were different runs on a shared VM.
 
 ## Build and use
 
