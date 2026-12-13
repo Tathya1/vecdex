@@ -45,31 +45,41 @@ vx_node_info() {
   echo "python: $VX_PY $($VX_PY --version 2>&1)"
 }
 
-# ANN-Benchmarks datasets (http://ann-benchmarks.com). The site publishes no checksums, so the SHA-256
-# of the first download is recorded in datasets.sha256 and every later download must match it.
+# ANN-Benchmarks datasets (http://ann-benchmarks.com). The site publishes no checksums; each download is
+# checked against the server's S3 multipart ETag, and the SHA-256 of the first download is recorded in
+# datasets.sha256, which every later copy must match.
 VX_DATASETS="sift-128-euclidean glove-100-angular"
 VX_DATA_URL=${VX_DATA_URL:-http://ann-benchmarks.com}
 VX_SUMS=$VX_SRC/bench/ada/datasets.sha256
+# Downloading on Ada fell to ~14 KB/s (2026-12-13), so the HDF5 files can be copied into this NFS
+# directory instead; vx_fetch_dataset checks them against the server's ETag before use.
+VX_HDF5_DIR=${VX_HDF5_DIR:-$HOME/vecdex-hdf5}
 
 # Downloads $1.hdf5 into $VX_DATA (unless a verified copy is there) and converts it to
 # $VX_DATA/$1/{base.fvecs,query.fvecs,gt.ivecs}. Prints the metric for vecdex/hnswlib on the last line.
 vx_fetch_dataset() {
-  local name=$1 h5=$VX_DATA/$1.hdf5 out=$VX_DATA/$1
-  mkdir -p "$VX_DATA"
-  if [[ ! -f $h5 ]]; then
-    curl -fsSL --retry 3 -o "$h5.part" "$VX_DATA_URL/$name.hdf5"
-    mv "$h5.part" "$h5"
+  local name=$1 h5=$VX_DATA/$1.hdf5 out=$VX_DATA/$1 sum expected
+  mkdir -p "$VX_DATA" || return 1
+  # Every step checks its status: errexit does not apply inside $(vx_fetch_dataset ...).
+  if [[ ! -f $h5 && -f $VX_HDF5_DIR/$name.hdf5 ]]; then
+    # A copy downloaded elsewhere: accepted only if it matches the server's ETag.
+    cp "$VX_HDF5_DIR/$name.hdf5" "$h5.part" || return 1
+    "$VX_PY" -I "$VX_SRC/bench/ada/fetch_ranged.py" --verify-only "$VX_DATA_URL/$name.hdf5" "$h5.part" >&2 || return 1
+    mv "$h5.part" "$h5" || return 1
+  elif [[ ! -f $h5 ]]; then
+    # Parallel ranges, verified against the server's multipart ETag (see fetch_ranged.py).
+    "$VX_PY" -I "$VX_SRC/bench/ada/fetch_ranged.py" "$VX_DATA_URL/$name.hdf5" "$h5" >&2 || return 1
   fi
-  local sum; sum=$(sha256sum "$h5" | cut -d' ' -f1)
-  if grep -q " $name.hdf5\$" "$VX_SUMS" 2>/dev/null; then
-    grep " $name.hdf5\$" "$VX_SUMS" | sed "s|  $name.hdf5|  $h5|" | sha256sum -c --quiet >&2 \
-      || { echo "SHA-256 mismatch for $h5 (expected $(grep " $name.hdf5\$" "$VX_SUMS"))" >&2; return 1; }
+  sum=$(sha256sum "$h5" | cut -d' ' -f1) && [[ ${#sum} == 64 ]] || { echo "cannot hash $h5" >&2; return 1; }
+  expected=$(sed -n "s/^\([0-9a-f]\{64\}\)  $name\.hdf5\$/\1/p" "$VX_SUMS" 2>/dev/null)
+  if [[ -n $expected ]]; then
+    [[ $sum == "$expected" ]] || { echo "SHA-256 mismatch for $h5: $sum, expected $expected" >&2; return 1; }
   else
-    echo "$sum  $name.hdf5" >> "$VX_SUMS"
+    echo "$sum  $name.hdf5" >> "$VX_SUMS" || return 1
     echo "recorded SHA-256 of $name.hdf5 (first download): $sum" >&2
   fi
   if [[ ! -f $out/gt.ivecs || $out/gt.ivecs -ot $h5 ]]; then
-    "$VX_PY" "$VX_SRC/tools/hdf5_to_vecs.py" "$h5" "$out" >&2
+    "$VX_PY" "$VX_SRC/tools/hdf5_to_vecs.py" "$h5" "$out" >&2 || return 1
   fi
   case $name in *-euclidean) echo l2 ;; *-angular) echo cosine ;; *) echo "unknown metric for $name" >&2; return 1 ;; esac
 }
