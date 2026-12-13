@@ -5,13 +5,17 @@
 //   vecdex recall --result R.ivecs --truth T.ivecs --k K
 //   vecdex bench --base B --queries Q --truth T [--metric M] [--m 16] [--ef-construction 200]
 //                [--ef 10,20,40,...] [--k 10]       build an HNSW index, then recall and QPS per ef
+//                [--threads-ab 1,16 --rounds R]     build one index per thread count in this process,
+//                then search them in R interleaved rounds (graph quality vs machine load)
 //   vecdex info  FILE.{fvecs,bvecs,ivecs}
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
 #include <map>
+#include <memory>
 #include <string>
+#include <vector>
 
 #include "vecdex/brute_force.hpp"
 #include "vecdex/distance.hpp"
@@ -31,7 +35,7 @@ int usage() {
         "  vecdex recall --result R.ivecs --truth T.ivecs --k K\n"
         "  vecdex bench  --base B --queries Q --truth T [--metric M] [--m 16] [--ef-construction 200]\n"
         "                [--ef 10,20,40,80,160,320] [--k 10] [--threads 1]\n"
-        "                [--quantize int8 [--rerank R] [--drop-full 1]]\n"
+        "                [--quantize int8 [--rerank R] [--drop-full 1]] [--threads-ab 1,16 --rounds R]\n"
         "  vecdex info   FILE\n",
         stderr);
     return 2;
@@ -129,6 +133,57 @@ int main(int argc, char** argv) try {
                 if (comma == std::string::npos) break;
                 pos = comma + 1;
             }
+        }
+        if (o.count("threads-ab")) {
+            // One index per listed build-thread count, all in this process, searched in interleaved
+            // rounds: a QPS gap that persists across rounds comes from the graphs, not from changes
+            // in the machine's load over time. Float search only.
+            if (o.count("quantize")) throw std::runtime_error("--threads-ab does not support --quantize");
+            std::vector<std::size_t> counts;
+            {
+                const std::string list = o.at("threads-ab");
+                for (std::size_t pos = 0; pos <= list.size();) {
+                    const std::size_t comma = list.find(',', pos);
+                    counts.push_back(std::stoull(list.substr(pos, comma - pos)));
+                    if (comma == std::string::npos) break;
+                    pos = comma + 1;
+                }
+            }
+            std::vector<std::unique_ptr<HnswIndex>> indexes;
+            for (std::size_t t : counts) {
+                indexes.push_back(std::make_unique<HnswIndex>(base.dim(), metric, base.rows(), params));
+                const auto b0 = std::chrono::steady_clock::now();
+                indexes.back()->build(base, static_cast<unsigned>(t));
+                const double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - b0).count();
+                const HnswStats st = indexes.back()->stats();
+                std::printf("vecdex build: %.2f s, %zu build thread(s), %zu vectors x %zu dims, M=%zu, ef_construction=%zu, "
+                            "%s kernels, max level %d, level-0 edges %zu, level-0 reachable %.6f\n",
+                            s, t, base.rows(), base.dim(), params.m, params.ef_construction,
+                            std::string(isa_name(Isa::kAuto)).c_str(), st.max_level, st.level0_edges,
+                            indexes.back()->reachable_fraction());
+                std::fflush(stdout);
+            }
+            IdMatrix out;
+            out.rows = queries.rows();
+            out.k = k;
+            out.ids = std::make_unique<std::uint32_t[]>(out.rows * k);
+            const std::size_t rounds = num(o, "rounds", 5);
+            for (std::size_t r = 1; r <= rounds; ++r) {
+                for (std::size_t i = 0; i < indexes.size(); ++i) {
+                    for (std::size_t ef : efs) {
+                        const auto q0 = std::chrono::steady_clock::now();
+                        for (std::size_t q = 0; q < queries.rows(); ++q) {
+                            auto nn = indexes[i]->search(queries.row(q), k, ef);
+                            for (std::size_t j = 0; j < k; ++j) out.ids[q * k + j] = j < nn.size() ? nn[j].id : UINT32_MAX;
+                        }
+                        const double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - q0).count();
+                        std::printf("round=%zu build_threads=%zu ef=%-4zu recall@%zu=%.4f qps=%.0f\n", r, counts[i], ef, k,
+                                    recall_at_k(out, truth, k), static_cast<double>(queries.rows()) / s);
+                        std::fflush(stdout);
+                    }
+                }
+            }
+            return 0;
         }
         HnswIndex index(base.dim(), metric, base.rows(), params);
         const auto threads = static_cast<unsigned>(num(o, "threads", 1));
