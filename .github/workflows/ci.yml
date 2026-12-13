@@ -36,3 +36,9 @@ jobs:
           build/vecdex gen --rows 50 --dim 64 --seed 2 --out query.fvecs
           build/vecdex gt --base base.fvecs --queries query.fvecs --k 10 --out gt.ivecs
           build/vecdex recall --result gt.ivecs --truth gt.ivecs --k 10 | grep "recall@10 = 1.0000"
+          build/vecdex bench --base base.fvecs --queries query.fvecs --truth gt.ivecs --ef 20,40 --save index.vdx | grep recall > built.txt
+          build/vecdex bench --index index.vdx --queries query.fvecs --truth gt.ivecs --ef 20,40 | grep recall > loaded.txt
+          build/vecdex bench --index index.vdx --mmap 1 --queries query.fvecs --truth gt.ivecs --ef 20,40 | grep recall > mapped.txt
+          # same recall from the built, loaded and mapped index (QPS differs, so compare recall only)
+          for f in built loaded mapped; do sed 's/ qps=.*//' $f.txt > $f.recall; done
+          cmp built.recall loaded.recall && cmp built.recall mapped.recall
