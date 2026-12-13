@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -178,7 +179,7 @@ TEST(corrupt_or_partial_snapshots_are_rejected) {
     idx->save(path);
     const auto size = fs::file_size(path);
 
-    // A flipped byte in the vectors (the first section, right after the 256-byte header) fails its
+    // A flipped byte in the vectors (the first section, after the 320-byte header) fails its
     // checksum...
     const std::string flipped = dir.file("flipped.vdx");
     fs::copy_file(path, flipped);
@@ -213,4 +214,63 @@ TEST(save_replaces_atomically) {
     // A stale temporary from an interrupted save does not affect the snapshot.
     std::ofstream(path + ".tmp") << "partial";
     CHECK_EQ(HnswIndex::open_mmap(path)->size(), std::size_t{700});
+}
+
+TEST(deletes_are_never_returned_and_survive_snapshots) {
+    TempDir dir;
+    auto idx = build(Metric::kL2, base().rows(), base().rows());
+    CHECK(idx->mark_deleted(7));
+    CHECK(!idx->mark_deleted(7));
+    CHECK(throws<std::out_of_range>([&] { idx->mark_deleted(static_cast<std::uint32_t>(base().rows())); }));
+    for (std::uint32_t id = 0; id < base().rows(); id += 3) idx->mark_deleted(id);  // a third of the nodes
+    const std::size_t deleted = idx->deleted_count();
+    CHECK_EQ(deleted, std::size_t{1001});  // 0, 3, ..., 2997 plus 7
+    CHECK_EQ(idx->stats().deleted, deleted);
+
+    // Exact top-10 among the nodes that remain, against which recall is measured.
+    const DistanceFn d = distance_fn(Metric::kL2);
+    double hits = 0;
+    for (std::size_t q = 0; q < queries().rows(); ++q) {
+        std::vector<Neighbor> all;
+        for (std::uint32_t id = 0; id < base().rows(); ++id)
+            if (!idx->is_deleted(id)) all.push_back({d(queries().row(q), base().row(id), base().dim()), id});
+        std::partial_sort(all.begin(), all.begin() + 10, all.end());
+        const auto got = idx->search(queries().row(q), 10, 100);
+        CHECK_EQ(got.size(), std::size_t{10});
+        for (const Neighbor& n : got) {
+            CHECK(!idx->is_deleted(n.id));
+            for (std::size_t j = 0; j < 10; ++j) hits += all[j].id == n.id;
+        }
+    }
+    const double recall = hits / (10.0 * static_cast<double>(queries().rows()));
+    CHECK(recall > 0.95);
+
+    idx->quantize();
+    for (std::size_t q = 0; q < queries().rows(); ++q)
+        for (const Neighbor& n : idx->search_quantized(queries().row(q), 10, 60, 30)) CHECK(!idx->is_deleted(n.id));
+
+    idx->save(dir.file("deleted.vdx"));
+    for (auto& other : {HnswIndex::load(dir.file("deleted.vdx")), HnswIndex::open_mmap(dir.file("deleted.vdx"))}) {
+        CHECK_EQ(other->deleted_count(), deleted);
+        CHECK(other->is_deleted(7) && other->is_deleted(3) && !other->is_deleted(1));
+        CHECK(same_results(*idx, *other, exact_search));
+        CHECK(same_results(*idx, *other, int8_rerank));
+    }
+    CHECK(throws<std::logic_error>([&] { HnswIndex::open_mmap(dir.file("deleted.vdx"))->mark_deleted(1); }));
+}
+
+TEST(every_node_deleted_returns_nothing) {
+    auto idx = build(Metric::kL2, 200, 200);
+    for (std::uint32_t id = 0; id < 200; ++id) idx->mark_deleted(id);
+    CHECK(idx->search(queries().row(0), 10, 50).empty());
+}
+
+TEST(snapshot_tag_roundtrip) {
+    TempDir dir;
+    build(Metric::kL2, 100, 100)->save(dir.file("t.vdx"), 123456789012345ull);
+    std::uint64_t a = 0, b = 0;
+    HnswIndex::load(dir.file("t.vdx"), 0, &a);
+    HnswIndex::open_mmap(dir.file("t.vdx"), true, &b);
+    CHECK_EQ(a, 123456789012345ull);
+    CHECK_EQ(b, 123456789012345ull);
 }

@@ -49,6 +49,7 @@ struct HnswStats {
     std::size_t memory_bytes = 0;  // full vectors + codes + links
     std::size_t vector_bytes = 0;  // full-precision vectors (0 after drop_full_vectors)
     std::size_t code_bytes = 0;    // int8 codes (0 until quantize)
+    std::size_t deleted = 0;       // nodes marked deleted (still in the graph, never returned)
     std::size_t link_bytes = 0;
 };
 
@@ -114,20 +115,33 @@ public:
     // in principle cut a node off; this measures how often it does.
     double reachable_fraction() const;
 
+    // ---- deletion ----
+    // Marks a node deleted: searches stop returning it, but it stays in the graph as a waypoint (as in
+    // hnswlib), so recall for the remaining nodes is unaffected; its memory is not reclaimed. Returns
+    // false if it was already deleted. Thread-safe with searches and inserts. Throws std::out_of_range
+    // for an id that was never added.
+    bool mark_deleted(std::uint32_t id);
+    bool is_deleted(std::uint32_t id) const noexcept {
+        return std::atomic_ref<std::uint8_t>(const_cast<std::uint8_t&>(deleted_[id])).load(std::memory_order_acquire) != 0;
+    }
+    std::size_t deleted_count() const noexcept { return deleted_count_.load(std::memory_order_acquire); }
+
     // ---- persistence (persist.cpp) ----
     // Writes a snapshot: one file holding the vectors, the graph and (if quantized) the quantizer and
     // codes, each section 64-byte aligned and CRC32C-checked. It is written to `path`.tmp, fsynced
     // and renamed over `path` (then the directory is fsynced), so a crash leaves either the old
     // snapshot or the new one, never a torn file. Call with no add() running; searches may run.
-    void save(const std::string& path) const;
+    // `tag` is stored in the header and returned by load()/open_mmap() (DurableIndex keeps the log
+    // position the snapshot covers there).
+    void save(const std::string& path, std::uint64_t tag = 0) const;
     // Reads a snapshot into memory. The index can keep growing up to `capacity` (default: exactly
     // the snapshot's size). Throws std::runtime_error on a bad magic, version, size or checksum.
-    static std::unique_ptr<HnswIndex> load(const std::string& path, std::size_t capacity = 0);
+    static std::unique_ptr<HnswIndex> load(const std::string& path, std::size_t capacity = 0, std::uint64_t* tag = nullptr);
     // Opens a snapshot read-only with mmap: the vectors, level-0 links and codes are used in place
     // (shared through the page cache, nothing copied); only the per-node levels and the sparse upper
     // levels are read into memory. add(), build() and quantize() throw. With verify = false the
     // section checksums are skipped, so opening does not read the whole file.
-    static std::unique_ptr<HnswIndex> open_mmap(const std::string& path, bool verify = true);
+    static std::unique_ptr<HnswIndex> open_mmap(const std::string& path, bool verify = true, std::uint64_t* tag = nullptr);
     bool read_only() const noexcept { return mapping_ != nullptr; }
 
     // Read access for tests and tools.
@@ -171,6 +185,7 @@ private:
     // Snapshot loading helpers (persist.cpp).
     void read_levels(const char* levels, const char* upper, std::size_t n);
     void read_quantizer(const float* lo_scale_inv);
+    void read_deleted(const char* flags, std::size_t n);
     int level_for(std::uint32_t id) const noexcept;
     void insert(std::uint32_t id, const float* src);
     std::mutex& lock_for(std::uint32_t id) const noexcept { return stripes_[id & (kStripes - 1)]; }
@@ -195,7 +210,9 @@ private:
     // Best-first search on one level; returns up to ef nearest, unsorted (as a max-heap).
     // `row_of(id)` gives the address of id's vector or code (`row_bytes` long), used only by the
     // Prefetch modes of set_search_prefetch().
-    template <int Prefetch = 0, typename Dist, typename Row>
+    // SkipDeleted: deleted nodes are still traversed (they keep the graph connected) but never
+    // enter the results.
+    template <int Prefetch = 0, bool SkipDeleted = false, typename Dist, typename Row>
     std::vector<Neighbor> search_layer(Dist&& dist_to, Row&& row_of, std::size_t row_bytes, std::uint32_t entry,
                                        std::size_t ef, int level, Visited& visited) const;
     template <typename Dist, typename Row>
@@ -239,6 +256,9 @@ private:
     const std::uint8_t* code_ = nullptr;
     std::size_t coded_ = 0;  // vectors with a code
     std::unique_ptr<Mapping> mapping_;
+
+    std::vector<std::uint8_t> deleted_;  // per node (capacity), 1 = deleted; atomic_ref access
+    std::atomic<std::size_t> deleted_count_{0};
 };
 
 }  // namespace vecdex

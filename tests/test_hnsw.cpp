@@ -349,3 +349,29 @@ TEST(hnsw_search_cost_counts_distance_evaluations) {
     CHECK(large > small);         // a wider beam scores more nodes
     CHECK(large <= base.rows());  // each node at most once on level 0, plus the descent
 }
+
+TEST(hnsw_searches_while_deleting) {
+    // For ThreadSanitizer: tombstones are set while other threads search. A node deleted before a
+    // search starts must not appear in its results.
+    auto index = build(base10k(), Metric::kL2);
+    std::atomic<std::uint32_t> deleted_below{0};  // every even id below this is deleted
+    std::atomic<bool> done{false};
+    std::atomic<int> bad{0};
+    auto searcher = [&] {
+        for (std::size_t q = 0; !done.load(); q = (q + 1) % queries200().rows()) {
+            const std::uint32_t floor = deleted_below.load(std::memory_order_acquire);
+            for (const Neighbor& n : index->search(queries200().row(q), 10, 40))
+                if (n.id % 2 == 0 && n.id < floor) bad.fetch_add(1);
+        }
+    };
+    std::thread a(searcher), b(searcher);
+    for (std::uint32_t id = 0; id < 4000; id += 2) {
+        index->mark_deleted(id);
+        deleted_below.store(id + 1, std::memory_order_release);
+    }
+    done.store(true);
+    a.join();
+    b.join();
+    CHECK_EQ(bad.load(), 0);
+    CHECK_EQ(index->deleted_count(), std::size_t{2000});
+}

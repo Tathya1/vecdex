@@ -10,6 +10,7 @@
 //   upper       sum(levels) x (1 + m) uint32        levels 1..L of node 0, then node 1, ...
 //   quantizer   3 x dim float32                     lo, scale, 1/scale  (only if quantized)
 //   codes       coded x dim uint8                   (only if quantized)
+//   deleted     count x uint8                       1 = deleted (tombstone)
 //
 // Each section carries a CRC32C, and the header has its own. The level-0 links, vectors and codes
 // keep their in-memory layout, which is what lets open_mmap use them in place.
@@ -40,8 +41,8 @@ constexpr std::uint32_t kHasVectors = 1u, kQuantized = 2u;
 constexpr std::size_t kAlign = 64;
 constexpr int kMaxLevel = 64;  // level_for() cannot exceed ~45 even for 2^32 nodes with m = 2
 
-enum Sec : std::size_t { kVectors, kLevel0, kLevels, kUpper, kQuant, kCodes, kNumSec };
-constexpr const char* kSecName[kNumSec] = {"vectors", "level0", "levels", "upper", "quantizer", "codes"};
+enum Sec : std::size_t { kVectors, kLevel0, kLevels, kUpper, kQuant, kCodes, kDeleted, kNumSec };
+constexpr const char* kSecName[kNumSec] = {"vectors", "level0", "levels", "upper", "quantizer", "codes", "deleted"};
 
 struct Section {
     std::uint64_t offset;
@@ -63,6 +64,7 @@ struct Header {
     std::uint64_t count;
     std::uint64_t entry;
     std::uint64_t file_bytes;
+    std::uint64_t tag;  // opaque to the index (DurableIndex: the last log record the snapshot covers)
     Section sec[kNumSec];
     std::uint32_t header_crc;  // CRC32C of the header with this field set to 0
     std::uint32_t reserved;
@@ -201,7 +203,7 @@ MappedSnapshot::MappedSnapshot(const std::string& path, bool verify) {
     const std::uint64_t expect[kNumSec] = {
         has_vectors ? n * d * sizeof(float) : 0, n * (2 * m + 1) * sizeof(std::uint32_t), n * sizeof(std::int32_t),
         h.sec[kUpper].bytes,  // checked against the levels below
-        quantized ? 3 * d * sizeof(float) : 0, h.sec[kCodes].bytes};
+        quantized ? 3 * d * sizeof(float) : 0, h.sec[kCodes].bytes, n};
     for (std::size_t s = 0; s < kNumSec; ++s) {
         const Section& sec = h.sec[s];
         if (sec.bytes != expect[s]) fail(path, std::string("wrong size for section ") + kSecName[s]);
@@ -239,7 +241,7 @@ HnswIndex::Mapping::~Mapping() {
     if (addr) ::munmap(addr, bytes);
 }
 
-void HnswIndex::save(const std::string& path) const {
+void HnswIndex::save(const std::string& path, std::uint64_t tag) const {
     const std::size_t n = size();
     Header h{};
     std::memcpy(h.magic, kMagic, sizeof kMagic);
@@ -253,6 +255,7 @@ void HnswIndex::save(const std::string& path) const {
     h.seed = params_.seed;
     h.count = n;
     h.entry = n == 0 ? 0 : entry_.load(std::memory_order_acquire);
+    h.tag = tag;
 
     const std::string tmp = path + ".tmp";
     {
@@ -277,6 +280,8 @@ void HnswIndex::save(const std::string& path) const {
         }
         w.begin(kCodes);
         if (quantized()) w.write(code_, coded_ * dim_);
+        w.begin(kDeleted);
+        w.write(deleted_.data(), n);
         h.file_bytes = w.end();
         h.header_crc = header_crc(h);
         fd.write_at(&h, sizeof h, 0);
@@ -289,7 +294,7 @@ void HnswIndex::save(const std::string& path) const {
     fsync_parent_dir(path);
 }
 
-std::unique_ptr<HnswIndex> HnswIndex::load(const std::string& path, std::size_t capacity) {
+std::unique_ptr<HnswIndex> HnswIndex::load(const std::string& path, std::size_t capacity, std::uint64_t* tag) {
     MappedSnapshot s(path, /*verify=*/true);
     const std::size_t n = s.h.count;
     const HnswParams params{.m = s.h.m, .ef_construction = s.h.ef_construction, .seed = s.h.seed};
@@ -309,12 +314,14 @@ std::unique_ptr<HnswIndex> HnswIndex::load(const std::string& path, std::size_t 
         idx->code_ = idx->codes_.data();
         idx->coded_ = s.h.sec[kCodes].bytes / s.h.dim;
     }
+    idx->read_deleted(s.at(kDeleted), n);
     idx->next_id_.store(n, std::memory_order_release);
     idx->entry_.store(s.h.entry, std::memory_order_release);
+    if (tag) *tag = s.h.tag;
     return idx;
 }
 
-std::unique_ptr<HnswIndex> HnswIndex::open_mmap(const std::string& path, bool verify) {
+std::unique_ptr<HnswIndex> HnswIndex::open_mmap(const std::string& path, bool verify, std::uint64_t* tag) {
     MappedSnapshot s(path, verify);
     const std::size_t n = s.h.count;
     const HnswParams params{.m = s.h.m, .ef_construction = s.h.ef_construction, .seed = s.h.seed};
@@ -334,8 +341,10 @@ std::unique_ptr<HnswIndex> HnswIndex::open_mmap(const std::string& path, bool ve
         idx->code_ = reinterpret_cast<const std::uint8_t*>(s.at(kCodes));
         idx->coded_ = s.h.sec[kCodes].bytes / s.h.dim;
     }
+    idx->read_deleted(s.at(kDeleted), n);
     idx->next_id_.store(n, std::memory_order_release);
     idx->entry_.store(s.h.entry, std::memory_order_release);
+    if (tag) *tag = s.h.tag;
     const std::size_t bytes = s.bytes;
     idx->mapping_ = std::make_unique<Mapping>(s.release(), bytes);
     return idx;
@@ -352,6 +361,15 @@ void HnswIndex::read_levels(const char* levels, const char* upper, std::size_t n
         if (words > 0) std::memcpy(upper_[i].data(), upper + off, words * sizeof(std::uint32_t));
         off += words * sizeof(std::uint32_t);
     }
+}
+
+void HnswIndex::read_deleted(const char* flags, std::size_t n) {
+    std::size_t count = 0;
+    for (std::size_t i = 0; i < n; ++i) {
+        deleted_[i] = flags[i] != 0 ? 1 : 0;
+        count += deleted_[i];
+    }
+    deleted_count_.store(count, std::memory_order_release);
 }
 
 void HnswIndex::read_quantizer(const float* p) {

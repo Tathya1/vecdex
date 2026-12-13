@@ -58,7 +58,8 @@ HnswIndex::HnswIndex(std::size_t dim, Metric metric, std::size_t capacity, HnswP
       level_mult_(1.0 / std::log(static_cast<double>(std::max<std::size_t>(params.m, 2)))),
       levels_(capacity, 0),
       upper_(capacity),
-      stripes_(std::make_unique<std::mutex[]>(kStripes)) {
+      stripes_(std::make_unique<std::mutex[]>(kStripes)),
+      deleted_(capacity, 0) {
     if (dim == 0) throw std::invalid_argument("dimension must be positive");
     if (params.m < 2) throw std::invalid_argument("m must be at least 2");
     if (capacity >= UINT32_MAX) throw std::invalid_argument("capacity must fit 32-bit ids");
@@ -120,7 +121,7 @@ std::uint32_t HnswIndex::greedy_descend(Dist&& dist_to, std::uint32_t entry, int
     return cur;
 }
 
-template <int Prefetch, typename Dist, typename Row>
+template <int Prefetch, bool SkipDeleted, typename Dist, typename Row>
 std::vector<Neighbor> HnswIndex::search_layer(Dist&& dist_to, [[maybe_unused]] Row&& row_of,
                                               [[maybe_unused]] std::size_t row_bytes, std::uint32_t entry,
                                               std::size_t ef, int level, Visited& visited) const {
@@ -132,11 +133,11 @@ std::vector<Neighbor> HnswIndex::search_layer(Dist&& dist_to, [[maybe_unused]] R
     std::vector<Neighbor> results;
     results.reserve(ef + 1);
     candidates.push(first);
-    results.push_back(first);
+    if (!SkipDeleted || !is_deleted(entry)) results.push_back(first);
     while (!candidates.empty()) {
         const Neighbor c = candidates.top();
         // Every remaining candidate is farther than the worst result: nothing left can improve it.
-        if (c.distance > results.front().distance && results.size() >= ef) break;
+        if (results.size() >= ef && c.distance > results.front().distance) break;
         candidates.pop();
         const std::uint32_t* l = links(c.id, level);
         const std::uint32_t cnt = atomic_load(l[0]);
@@ -158,6 +159,7 @@ std::vector<Neighbor> HnswIndex::search_layer(Dist&& dist_to, [[maybe_unused]] R
             const float d = dist_to(n);
             if (results.size() < ef || d < results.front().distance) {
                 candidates.push({d, n});
+                if (SkipDeleted && is_deleted(n)) continue;
                 results.push_back({d, n});
                 std::push_heap(results.begin(), results.end());
                 if (results.size() > ef) {
@@ -173,11 +175,27 @@ std::vector<Neighbor> HnswIndex::search_layer(Dist&& dist_to, [[maybe_unused]] R
 template <typename Dist, typename Row>
 std::vector<Neighbor> HnswIndex::search_level0(Dist&& dist_to, Row&& row_of, std::size_t row_bytes,
                                                std::uint32_t entry, std::size_t ef, Visited& visited) const {
+    if (deleted_count() > 0) {
+        switch (prefetch_) {
+            case 1: return search_layer<1, true>(dist_to, row_of, row_bytes, entry, ef, 0, visited);
+            case 2: return search_layer<2, true>(dist_to, row_of, row_bytes, entry, ef, 0, visited);
+            default: return search_layer<0, true>(dist_to, row_of, row_bytes, entry, ef, 0, visited);
+        }
+    }
     switch (prefetch_) {
         case 1: return search_layer<1>(dist_to, row_of, row_bytes, entry, ef, 0, visited);
         case 2: return search_layer<2>(dist_to, row_of, row_bytes, entry, ef, 0, visited);
         default: return search_layer<0>(dist_to, row_of, row_bytes, entry, ef, 0, visited);
     }
+}
+
+bool HnswIndex::mark_deleted(std::uint32_t id) {
+    require_writable("mark_deleted()");
+    if (id >= size()) throw std::out_of_range("mark_deleted(): no node " + std::to_string(id));
+    std::atomic_ref<std::uint8_t> flag(deleted_[id]);
+    if (flag.exchange(1, std::memory_order_acq_rel) != 0) return false;
+    deleted_count_.fetch_add(1, std::memory_order_acq_rel);
+    return true;
 }
 
 void HnswIndex::set_search_prefetch(int mode) {
@@ -430,6 +448,7 @@ HnswStats HnswIndex::stats() const {
     }
     s.vector_bytes = full_dropped_ ? 0 : n * dim_ * sizeof(float);
     s.code_bytes = coded_ * dim_;
+    s.deleted = deleted_count();
     s.link_bytes = n * (max_m0_ + 1) * sizeof(std::uint32_t);
     for (std::uint32_t id = 0; id < n; ++id) s.link_bytes += upper_[id].size() * sizeof(std::uint32_t);
     s.memory_bytes = s.vector_bytes + s.code_bytes + s.link_bytes;
