@@ -1,10 +1,10 @@
 # vecdex
 
 **A vector search engine in C++20.** HNSW approximate nearest-neighbour search on SIMD distance kernels,
-with int8 quantization and crash-safe persistence on the way. Accuracy is always measured against exact
+with int8 quantization and checksummed snapshots that can be memory-mapped (write-ahead log on the way). Accuracy is always measured against exact
 brute-force search, and speed against [hnswlib](https://github.com/nmslib/hnswlib).
 
-> Status: **Milestones 1, 2 and 4 done, Milestone 3 done except arena allocation** (exact baseline, HNSW, concurrent inserts and searches, prefetching, int8 quantization), and the first SIFT1M / GloVe-100 benchmarks against hnswlib from Milestone 6. See [docs/PLAN.md](docs/PLAN.md) for the roadmap.
+> Status: **Milestones 1, 2 and 4 done, Milestone 3 done except arena allocation** (exact baseline, HNSW, concurrent inserts and searches, prefetching, int8 quantization), snapshots from Milestone 5 (the write-ahead log and crash recovery are next), and the first SIFT1M / GloVe-100 benchmarks against hnswlib from Milestone 6. See [docs/PLAN.md](docs/PLAN.md) for the roadmap.
 
 ## What works today
 
@@ -31,10 +31,17 @@ brute-force search, and speed against [hnswlib](https://github.com/nmslib/hnswli
 - **Prefetching** in the search loop: while one neighbour is scored, the next one's visited tag and
   vector (or int8 code) are prefetched. +5.2% to +17.1% QPS for float and +28.5% to +43.6% for int8-only
   search on SIFT1M and GloVe-100 (below); `set_search_prefetch(0)` turns it off.
+- **Snapshots.** `save()` writes vectors, graph, quantizer and codes to one file, each section 64-byte
+  aligned and CRC32C-checked (SSE4.2 `crc32` instruction when available), via write-to-temp, `fsync`,
+  `rename` and a directory `fsync`, so a crash leaves the old snapshot or the new one, never a torn file.
+  `load()` reads it back (and the index can keep growing); `open_mmap()` maps it read-only and searches
+  the vectors, level-0 links and codes in place. Truncated, corrupted or foreign files are rejected with
+  the failing section named. On a 100 MiB snapshot (200k x 96, int8) a verified mmap open took 0.019 s
+  and a load into memory 0.090 s, warm cache, with identical results ([results/persistence.md](results/persistence.md)).
 - `vecdex bench`: builds an index and prints recall@k and queries per second for a list of `ef` values;
   `--prefetch-ab` and `--threads-ab` compare prefetch modes or 1- and N-thread-built graphs on the same
   index or in the same process. `tools/compare_hnswlib.py` runs hnswlib on the same files and parameters.
-- 32 unit tests. Every kernel is checked against the scalar reference for every length 0–300 at unaligned
+- 39 unit tests. Every kernel is checked against the scalar reference for every length 0–300 at unaligned
   offsets. CI runs gcc, clang, gcc with ASan + UBSan, and clang with TSan, with `-Wall -Wextra -Wconversion -Werror`.
 
 ## Kernel speed
@@ -195,7 +202,8 @@ ctest --test-dir build
 build/vecdex gen --rows 100000 --dim 128 --seed 1 --out base.fvecs
 build/vecdex gen --rows 1000 --dim 128 --seed 2 --out query.fvecs
 build/vecdex gt  --base base.fvecs --queries query.fvecs --k 100 --out gt.ivecs
-build/vecdex bench --base base.fvecs --queries query.fvecs --truth gt.ivecs --ef 10,20,40,80
+build/vecdex bench --base base.fvecs --queries query.fvecs --truth gt.ivecs --ef 10,20,40,80 --save index.vdx
+build/vecdex bench --index index.vdx --mmap 1 --queries query.fvecs --truth gt.ivecs --ef 10,20,40,80
 build/bench_distance
 ```
 
@@ -203,8 +211,8 @@ build/bench_distance
 
 | Path | What |
 |---|---|
-| `include/vecdex/` | public headers: distance kernels, matrix, I/O, top-k, brute force, HNSW, synthetic data |
-| `src/` | implementations; `distance_avx2.cpp` / `distance_avx512.cpp` are compiled with ISA flags |
+| `include/vecdex/` | public headers: distance kernels, matrix, I/O, top-k, brute force, HNSW, CRC32C, synthetic data |
+| `src/` | implementations; `persist.cpp` holds snapshots; `distance_avx2.cpp`, `distance_avx512.cpp` and `crc32c_sse42.cpp` are compiled with ISA flags |
 | `tools/vecdex_cli.cpp` | `vecdex gen / gt / recall / bench / info` |
 | `tools/compare_hnswlib.py` | the same benchmark run through hnswlib |
 | `tools/summarize_*.py`, `tools/hdf5_to_vecs.py` | medians and tables from benchmark runs; ANN-Benchmarks HDF5 to `.fvecs`/`.ivecs` |

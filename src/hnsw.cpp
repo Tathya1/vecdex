@@ -15,18 +15,18 @@ namespace {
 
 // Link counts and ids are shared between lock-free readers and locked writers, so every access
 // goes through std::atomic_ref. On x86 these compile to plain loads and stores.
-inline std::uint32_t load(const std::uint32_t& x) noexcept {
+inline std::uint32_t atomic_load(const std::uint32_t& x) noexcept {
     return std::atomic_ref<std::uint32_t>(const_cast<std::uint32_t&>(x)).load(std::memory_order_acquire);
 }
-inline void store(std::uint32_t& x, std::uint32_t v) noexcept {
+inline void atomic_store(std::uint32_t& x, std::uint32_t v) noexcept {
     std::atomic_ref<std::uint32_t>(x).store(v, std::memory_order_release);
 }
 
 // Writes `ids` into a [count][ids...] list. Ids first, then the count: a reader that sees the new
 // count also sees ids at least as new as the ones it covers.
 void write_list(std::uint32_t* list, const std::vector<Neighbor>& ids) noexcept {
-    for (std::size_t i = 0; i < ids.size(); ++i) store(list[i + 1], ids[i].id);
-    store(list[0], static_cast<std::uint32_t>(ids.size()));
+    for (std::size_t i = 0; i < ids.size(); ++i) atomic_store(list[i + 1], ids[i].id);
+    atomic_store(list[0], static_cast<std::uint32_t>(ids.size()));
 }
 
 }  // namespace
@@ -40,6 +40,14 @@ void HnswIndex::Visited::reset(std::size_t n) {
 }
 
 HnswIndex::HnswIndex(std::size_t dim, Metric metric, std::size_t capacity, HnswParams params)
+    : HnswIndex(dim, metric, capacity, params, NoAlloc{}) {
+    vectors_ = Matrix(capacity, dim);
+    level0_.assign(capacity * (max_m0_ + 1), 0);
+    vec_ = vectors_.data();
+    l0_ = level0_.data();
+}
+
+HnswIndex::HnswIndex(std::size_t dim, Metric metric, std::size_t capacity, HnswParams params, NoAlloc)
     : dim_(dim),
       metric_(metric),
       dist_(distance_fn(metric)),
@@ -48,14 +56,16 @@ HnswIndex::HnswIndex(std::size_t dim, Metric metric, std::size_t capacity, HnswP
       max_m_(params.m),
       max_m0_(2 * params.m),
       level_mult_(1.0 / std::log(static_cast<double>(std::max<std::size_t>(params.m, 2)))),
-      vectors_(capacity, dim),
-      level0_(capacity * (2 * params.m + 1), 0),
       levels_(capacity, 0),
       upper_(capacity),
       stripes_(std::make_unique<std::mutex[]>(kStripes)) {
     if (dim == 0) throw std::invalid_argument("dimension must be positive");
     if (params.m < 2) throw std::invalid_argument("m must be at least 2");
     if (capacity >= UINT32_MAX) throw std::invalid_argument("capacity must fit 32-bit ids");
+}
+
+void HnswIndex::require_writable(const char* what) const {
+    if (mapping_) throw std::logic_error(std::string(what) + " on a read-only (memory-mapped) index");
 }
 
 int HnswIndex::level_for(std::uint32_t id) const noexcept {
@@ -82,8 +92,8 @@ const std::uint32_t* HnswIndex::links(std::uint32_t id, int level) const noexcep
 std::vector<std::uint32_t> HnswIndex::neighbors(std::uint32_t id, int level) const {
     if (id >= size() || level > levels_[id]) return {};
     const std::uint32_t* l = links(id, level);
-    std::vector<std::uint32_t> out(load(l[0]));
-    for (std::size_t i = 0; i < out.size(); ++i) out[i] = load(l[i + 1]);
+    std::vector<std::uint32_t> out(atomic_load(l[0]));
+    for (std::size_t i = 0; i < out.size(); ++i) out[i] = atomic_load(l[i + 1]);
     return out;
 }
 
@@ -95,9 +105,9 @@ std::uint32_t HnswIndex::greedy_descend(Dist&& dist_to, std::uint32_t entry, int
         for (bool changed = true; changed;) {
             changed = false;
             const std::uint32_t* l = links(cur, level);
-            const std::uint32_t cnt = load(l[0]);
+            const std::uint32_t cnt = atomic_load(l[0]);
             for (std::uint32_t i = 1; i <= cnt; ++i) {
-                const std::uint32_t n = load(l[i]);
+                const std::uint32_t n = atomic_load(l[i]);
                 const float d = dist_to(n);
                 if (d < cur_d) {
                     cur_d = d;
@@ -129,12 +139,12 @@ std::vector<Neighbor> HnswIndex::search_layer(Dist&& dist_to, [[maybe_unused]] R
         if (c.distance > results.front().distance && results.size() >= ef) break;
         candidates.pop();
         const std::uint32_t* l = links(c.id, level);
-        const std::uint32_t cnt = load(l[0]);
+        const std::uint32_t cnt = atomic_load(l[0]);
         for (std::uint32_t i = 1; i <= cnt; ++i) {
-            const std::uint32_t n = load(l[i]);
+            const std::uint32_t n = atomic_load(l[i]);
             if constexpr (Prefetch > 0) {
                 if (i < cnt) {
-                    const std::uint32_t next = load(l[i + 1]);
+                    const std::uint32_t next = atomic_load(l[i + 1]);
                     __builtin_prefetch(visited.tags.data() + next);
                     const char* p = static_cast<const char*>(row_of(next));
                     if constexpr (Prefetch == 1) {
@@ -184,7 +194,7 @@ void HnswIndex::select_neighbors(std::vector<Neighbor>& candidates, std::size_t 
         if (kept.size() >= m) break;
         bool diverse = true;
         for (const Neighbor& k : kept) {
-            if (dist_(vectors_.row(c.id), vectors_.row(k.id), dim_) < c.distance) {
+            if (dist_(vec(c.id), vec(k.id), dim_) < c.distance) {
                 diverse = false;  // c is closer to an already kept neighbour than to the base point
                 break;
             }
@@ -200,7 +210,7 @@ void HnswIndex::connect(std::uint32_t id, int level, std::vector<Neighbor>& cand
     {
         std::lock_guard<std::mutex> guard(lock_for(id));
         std::uint32_t* mine = links(id, level);
-        const std::uint32_t cnt = load(mine[0]);
+        const std::uint32_t cnt = atomic_load(mine[0]);
         if (cnt == 0) {
             write_list(mine, candidates);
         } else {
@@ -209,12 +219,12 @@ void HnswIndex::connect(std::uint32_t id, int level, std::vector<Neighbor>& cand
             // to our still-empty list. Overwriting the list would drop that link (and could leave
             // the other node unreachable), so merge it in.
             std::vector<Neighbor> merged = candidates;
-            const float* self = vectors_.row(id);
+            const float* self = vec(id);
             for (std::uint32_t i = 1; i <= cnt; ++i) {
-                const std::uint32_t n = load(mine[i]);
+                const std::uint32_t n = atomic_load(mine[i]);
                 bool present = false;
                 for (const Neighbor& c : candidates) present = present || c.id == n;
-                if (!present) merged.push_back({dist_(self, vectors_.row(n), dim_), n});
+                if (!present) merged.push_back({dist_(self, vec(n), dim_), n});
             }
             select_neighbors(merged, cap);
             write_list(mine, merged);
@@ -224,36 +234,38 @@ void HnswIndex::connect(std::uint32_t id, int level, std::vector<Neighbor>& cand
     for (const Neighbor& nb : candidates) {
         std::lock_guard<std::mutex> guard(lock_for(nb.id));
         std::uint32_t* theirs = links(nb.id, level);
-        const std::uint32_t cnt = load(theirs[0]);
+        const std::uint32_t cnt = atomic_load(theirs[0]);
         if (cnt < cap) {
             // Publishing `id` here is what makes the new node reachable on this level: its vector
             // and level were written before, so the release store orders them for readers.
-            store(theirs[cnt + 1], id);
-            store(theirs[0], cnt + 1);
+            atomic_store(theirs[cnt + 1], id);
+            atomic_store(theirs[0], cnt + 1);
             continue;
         }
         // Full: re-select among the old links plus the new node, by distance from the neighbour.
-        const float* base = vectors_.row(nb.id);
+        const float* base = vec(nb.id);
         pool.clear();
         pool.push_back({nb.distance, id});
         for (std::uint32_t i = 1; i <= cnt; ++i) {
-            const std::uint32_t n = load(theirs[i]);
-            pool.push_back({dist_(base, vectors_.row(n), dim_), n});
+            const std::uint32_t n = atomic_load(theirs[i]);
+            pool.push_back({dist_(base, vec(n), dim_), n});
         }
         select_neighbors(pool, cap);
         write_list(theirs, pool);
     }
 }
 
-std::uint32_t HnswIndex::add(const float* vec) {
+std::uint32_t HnswIndex::add(const float* v) {
+    require_writable("add()");
     if (full_dropped_) throw std::logic_error("add() after drop_full_vectors()");
     const std::size_t id = next_id_.fetch_add(1, std::memory_order_acq_rel);
     if (id >= capacity_) throw std::length_error("HNSW index is full");
-    insert(static_cast<std::uint32_t>(id), vec);
+    insert(static_cast<std::uint32_t>(id), v);
     return static_cast<std::uint32_t>(id);
 }
 
 void HnswIndex::build(const Matrix& data, unsigned threads) {
+    require_writable("build()");
     if (next_id_.load() != 0) throw std::logic_error("build() needs an empty index");
     if (data.dim() != dim_) throw std::invalid_argument("dimension mismatch");
     if (data.rows() > capacity_) throw std::length_error("more rows than capacity");
@@ -270,9 +282,9 @@ void HnswIndex::build(const Matrix& data, unsigned threads) {
     for (auto& t : pool) t.join();
 }
 
-void HnswIndex::insert(std::uint32_t id, const float* vec) {
-    float* v = vectors_.row(id);
-    std::memcpy(v, vec, dim_ * sizeof(float));
+void HnswIndex::insert(std::uint32_t id, const float* src) {
+    float* v = vec(id);
+    std::memcpy(v, src, dim_ * sizeof(float));
     if (metric_ == Metric::kCosine) normalize(v, dim_);
     const int level = level_for(id);
     levels_[id] = level;
@@ -319,7 +331,7 @@ std::vector<Neighbor> HnswIndex::search(const float* query, std::size_t k, std::
     auto to_q = [this, query](std::uint32_t n) { return dist(query, n); };
     const int top_level = entry_level(e);
     const std::uint32_t start = top_level > 0 ? greedy_descend(to_q, entry_id(e), top_level, 1) : entry_id(e);
-    auto row = [this](std::uint32_t n) { return static_cast<const void*>(vectors_.row(n)); };
+    auto row = [this](std::uint32_t n) { return static_cast<const void*>(vec(n)); };
     std::vector<Neighbor> found = search_level0(to_q, row, dim_ * sizeof(float), start, std::max(ef, k), visited);
     std::sort(found.begin(), found.end());
     if (found.size() > k) found.resize(k);
@@ -349,20 +361,24 @@ std::size_t HnswIndex::search_cost(const float* query, std::size_t k, std::size_
 }
 
 void HnswIndex::quantize() {
+    require_writable("quantize()");
     if (full_dropped_) throw std::logic_error("quantize() after drop_full_vectors()");
     const std::size_t n = size();
     if (n == 0) throw std::logic_error("quantize() on an empty index");
     // Train on the stored (for cosine: already normalised) vectors.
     Matrix sample(n, dim_);
-    std::memcpy(sample.data(), vectors_.data(), n * dim_ * sizeof(float));
+    std::memcpy(sample.data(), vec_, n * dim_ * sizeof(float));
     quantizer_ = ScalarQuantizer(sample);
     codes_.assign(n * dim_, 0);
-    for (std::size_t i = 0; i < n; ++i) quantizer_.encode(vectors_.row(i), codes_.data() + i * dim_);
+    for (std::size_t i = 0; i < n; ++i) quantizer_.encode(vec(static_cast<std::uint32_t>(i)), codes_.data() + i * dim_);
+    code_ = codes_.data();
+    coded_ = n;
 }
 
 void HnswIndex::drop_full_vectors() {
     if (!quantized()) throw std::logic_error("drop_full_vectors() before quantize()");
     vectors_ = Matrix();
+    vec_ = nullptr;
     full_dropped_ = true;
 }
 
@@ -379,17 +395,17 @@ std::vector<Neighbor> HnswIndex::search_quantized(const float* query, std::size_
         query = normalized.data();
     }
     const ScalarQuantizer::Query prepared = quantizer_.prepare(query, metric_);
-    const std::size_t coded = codes_.size() / dim_;
+    const std::size_t coded = coded_;
     auto to_q = [&](std::uint32_t n) {
         // A node inserted after quantize() has no code: rank it last rather than read past the end.
-        return n < coded ? quantizer_.distance(prepared, codes_.data() + std::size_t(n) * dim_)
+        return n < coded ? quantizer_.distance(prepared, code_ + std::size_t(n) * dim_)
                          : std::numeric_limits<float>::infinity();
     };
     thread_local Visited visited;
     const int top_level = entry_level(e);
     const std::uint32_t start = top_level > 0 ? greedy_descend(to_q, entry_id(e), top_level, 1) : entry_id(e);
     auto row = [&](std::uint32_t n) {
-        return static_cast<const void*>(codes_.data() + (n < coded ? std::size_t(n) * dim_ : 0));
+        return static_cast<const void*>(code_ + (n < coded ? std::size_t(n) * dim_ : 0));
     };
     std::vector<Neighbor> found = search_level0(to_q, row, dim_, start, std::max({ef, k, rerank}), visited);
     std::sort(found.begin(), found.end());
@@ -409,11 +425,11 @@ HnswStats HnswIndex::stats() const {
     s.nodes = n;
     s.max_level = entry_level(entry_.load(std::memory_order_acquire));
     for (std::uint32_t id = 0; id < n; ++id) {
-        s.level0_edges += load(links0(id)[0]);
-        for (int l = 1; l <= levels_[id]; ++l) s.upper_edges += load(links(id, l)[0]);
+        s.level0_edges += atomic_load(links0(id)[0]);
+        for (int l = 1; l <= levels_[id]; ++l) s.upper_edges += atomic_load(links(id, l)[0]);
     }
     s.vector_bytes = full_dropped_ ? 0 : n * dim_ * sizeof(float);
-    s.code_bytes = codes_.size();
+    s.code_bytes = coded_ * dim_;
     s.link_bytes = n * (max_m0_ + 1) * sizeof(std::uint32_t);
     for (std::uint32_t id = 0; id < n; ++id) s.link_bytes += upper_[id].size() * sizeof(std::uint32_t);
     s.memory_bytes = s.vector_bytes + s.code_bytes + s.link_bytes;

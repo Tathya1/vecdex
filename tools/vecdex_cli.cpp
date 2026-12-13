@@ -9,6 +9,8 @@
 //                then search them in R interleaved rounds (graph quality vs machine load)
 //                [--prefetch 0|1|2] [--prefetch-ab 0,1,2 --rounds R]   search prefetch modes; -ab runs the
 //                listed modes in R interleaved rounds on the same index
+//                [--save FILE]                      write a snapshot after building (and quantizing)
+//                [--index FILE [--mmap 1] [--verify 0]]   open a snapshot instead of building
 //   vecdex info  FILE.{fvecs,bvecs,ivecs}
 #include <chrono>
 #include <cstdio>
@@ -38,7 +40,8 @@ int usage() {
         "  vecdex bench  --base B --queries Q --truth T [--metric M] [--m 16] [--ef-construction 200]\n"
         "                [--ef 10,20,40,80,160,320] [--k 10] [--threads 1]\n"
         "                [--quantize int8 [--rerank R] [--drop-full 1]] [--threads-ab 1,16 --rounds R]\n"
-        "                [--prefetch 0|1|2] [--prefetch-ab 0,1,2 --rounds R]\n"
+        "                [--prefetch 0|1|2] [--prefetch-ab 0,1,2 --rounds R] [--save FILE]\n"
+        "  vecdex bench  --index FILE [--mmap 1] [--verify 0] --queries Q --truth T [--ef ...] [--quantize int8 ...]\n"
         "  vecdex info   FILE\n",
         stderr);
     return 2;
@@ -131,7 +134,10 @@ int main(int argc, char** argv) try {
     if (cmd == "bench") {
         Metric metric = Metric::kL2;
         if (o.count("metric") && !parse_metric(o.at("metric"), metric)) throw std::runtime_error("unknown metric");
-        Matrix base = read_vectors(need(o, "base"));
+        // --index FILE opens a saved snapshot instead of building (--base is then not needed).
+        const bool from_snapshot = o.count("index") > 0;
+        Matrix base;
+        if (!from_snapshot) base = read_vectors(need(o, "base"));
         Matrix queries = read_vectors(need(o, "queries"));
         IdMatrix truth = read_ivecs(need(o, "truth"));
         const std::size_t k = num(o, "k", 10);
@@ -144,6 +150,7 @@ int main(int argc, char** argv) try {
             // rounds: a QPS gap that persists across rounds comes from the graphs, not from changes
             // in the machine's load over time. Float search only.
             if (o.count("quantize")) throw std::runtime_error("--threads-ab does not support --quantize");
+            if (from_snapshot) throw std::runtime_error("--threads-ab builds its indexes; it cannot use --index");
             const std::vector<std::size_t> counts = num_list(o.at("threads-ab"));
             std::vector<std::unique_ptr<HnswIndex>> indexes;
             for (std::size_t t : counts) {
@@ -192,29 +199,51 @@ int main(int argc, char** argv) try {
             }
             return 0;
         }
-        HnswIndex index(base.dim(), metric, base.rows(), params);
-        const auto threads = static_cast<unsigned>(num(o, "threads", 1));
+        std::unique_ptr<HnswIndex> owned;
         auto t0 = std::chrono::steady_clock::now();
-        index.build(base, threads);
-        const double build_s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-        const HnswStats st = index.stats();
-        std::printf("vecdex build: %.2f s, %u build thread(s), searches on 1 thread, %zu vectors x %zu dims, M=%zu, ef_construction=%zu, "
-                    "%s kernels, max level %d, %.1f MiB\n",
-                    build_s, threads, base.rows(), base.dim(), params.m, params.ef_construction,
-                    std::string(isa_name(Isa::kAuto)).c_str(), st.max_level,
-                    static_cast<double>(st.memory_bytes) / (1024.0 * 1024.0));
+        if (from_snapshot) {
+            // --mmap 1 maps the snapshot read-only instead of reading it into memory; --verify 0 skips
+            // the section checksums (then opening does not touch most of the file).
+            const bool use_mmap = num(o, "mmap", 0) == 1;
+            const bool verify = num(o, "verify", 1) == 1;
+            owned = use_mmap ? HnswIndex::open_mmap(o.at("index"), verify) : HnswIndex::load(o.at("index"));
+            const double open_s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+            const HnswStats st = owned->stats();
+            std::printf("vecdex open: %.3f s (%s%s), %zu vectors x %zu dims, M=%zu, %s, max level %d, %.1f MiB\n", open_s,
+                        use_mmap ? "mmap" : "read into memory", verify ? ", checksums verified" : ", checksums skipped",
+                        owned->size(), owned->dim(), owned->params().m, std::string(metric_name(owned->metric())).c_str(),
+                        st.max_level, static_cast<double>(st.memory_bytes) / (1024.0 * 1024.0));
+        } else {
+            owned = std::make_unique<HnswIndex>(base.dim(), metric, base.rows(), params);
+            const auto threads = static_cast<unsigned>(num(o, "threads", 1));
+            owned->build(base, threads);
+            const double build_s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+            const HnswStats st = owned->stats();
+            std::printf("vecdex build: %.2f s, %u build thread(s), searches on 1 thread, %zu vectors x %zu dims, M=%zu, ef_construction=%zu, "
+                        "%s kernels, max level %d, %.1f MiB\n",
+                        build_s, threads, base.rows(), base.dim(), params.m, params.ef_construction,
+                        std::string(isa_name(Isa::kAuto)).c_str(), st.max_level,
+                        static_cast<double>(st.memory_bytes) / (1024.0 * 1024.0));
+        }
+        HnswIndex& index = *owned;
         // --quantize int8: search the int8 codes; --rerank R re-scores the best R with full vectors
         // (default: ef; 0 = off); --drop-full frees the full vectors first (implies --rerank 0).
         const bool int8 = o.count("quantize") && o.at("quantize") == "int8";
         if (o.count("quantize") && !int8) throw std::runtime_error("--quantize supports only int8");
         const bool drop = o.count("drop-full") && o.at("drop-full") == "1";
         if (int8) {
-            index.quantize();
-            if (drop) index.drop_full_vectors();
+            if (!index.quantized()) index.quantize();
+            if (drop && index.has_full_vectors()) index.drop_full_vectors();
             const HnswStats q = index.stats();
             std::printf("int8: vectors %.1f MiB, codes %.1f MiB, links %.1f MiB%s\n",
                         static_cast<double>(q.vector_bytes) / 1048576.0, static_cast<double>(q.code_bytes) / 1048576.0,
                         static_cast<double>(q.link_bytes) / 1048576.0, drop ? " (full vectors dropped)" : "");
+        }
+        if (o.count("save")) {
+            t0 = std::chrono::steady_clock::now();
+            index.save(o.at("save"));
+            const double save_s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+            std::printf("saved %s in %.2f s\n", o.at("save").c_str(), save_s);
         }
         IdMatrix got;
         got.rows = queries.rows();

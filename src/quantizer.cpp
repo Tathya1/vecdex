@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
+#include <utility>
 
 #include "distance_impl.hpp"
 
@@ -64,6 +65,12 @@ ScalarQuantizer::ScalarQuantizer(const Matrix& sample) {
         scale_[i] = range > 0.0f ? range / 255.0f : 0.0f;
         inv_scale_[i] = range > 0.0f ? 255.0f / range : 0.0f;
     }
+}
+
+ScalarQuantizer::ScalarQuantizer(std::vector<float> lo, std::vector<float> scale, std::vector<float> inv_scale)
+    : lo_(std::move(lo)), scale_(std::move(scale)), inv_scale_(std::move(inv_scale)) {
+    if (scale_.size() != lo_.size() || inv_scale_.size() != lo_.size())
+        throw std::invalid_argument("quantizer parameters of different lengths");
 }
 
 void ScalarQuantizer::encode(const float* v, std::uint8_t* code) const noexcept {

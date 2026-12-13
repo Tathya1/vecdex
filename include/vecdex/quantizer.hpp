@@ -23,6 +23,8 @@ public:
     ScalarQuantizer() = default;
     // Learns per-dimension min/max from the rows of `sample` (all of them).
     explicit ScalarQuantizer(const Matrix& sample);
+    // Restores a trained quantizer (snapshots). The three vectors must have the same length.
+    ScalarQuantizer(std::vector<float> lo, std::vector<float> scale, std::vector<float> inv_scale);
 
     std::size_t dim() const noexcept { return lo_.size(); }
     void encode(const float* v, std::uint8_t* code) const noexcept;
@@ -42,6 +44,7 @@ public:
 
     const std::vector<float>& lo() const noexcept { return lo_; }
     const std::vector<float>& scale() const noexcept { return scale_; }
+    const std::vector<float>& inv_scale() const noexcept { return inv_scale_; }
 
 private:
     std::vector<float> lo_, scale_, inv_scale_;

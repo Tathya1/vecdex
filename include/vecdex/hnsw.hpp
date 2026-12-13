@@ -60,7 +60,7 @@ public:
 
     // Inserts a vector and returns its id (ids are 0, 1, 2, ... in the order add() is entered). For
     // kCosine the vector is normalised on the way in. Throws std::length_error when the index is full.
-    std::uint32_t add(const float* vec);
+    std::uint32_t add(const float* v);
 
     // Inserts every row of `data` into an empty index with `threads` threads (0 = all cores); row i
     // gets id i. With more than one thread the graph depends on scheduling, so it is not
@@ -80,7 +80,7 @@ public:
     // Trains a scalar quantizer on the stored vectors and encodes them all. Call after inserting,
     // with no add() running; vectors added later are not encoded.
     void quantize();
-    bool quantized() const noexcept { return !codes_.empty(); }
+    bool quantized() const noexcept { return coded_ > 0; }
     // Graph search over the int8 codes (beam width ef), then the best `rerank` candidates are
     // re-scored with the full-precision vectors and the top k returned. rerank = 0 skips re-ranking
     // (the distances returned are then approximate); otherwise rerank is raised to at least k.
@@ -114,8 +114,24 @@ public:
     // in principle cut a node off; this measures how often it does.
     double reachable_fraction() const;
 
+    // ---- persistence (persist.cpp) ----
+    // Writes a snapshot: one file holding the vectors, the graph and (if quantized) the quantizer and
+    // codes, each section 64-byte aligned and CRC32C-checked. It is written to `path`.tmp, fsynced
+    // and renamed over `path` (then the directory is fsynced), so a crash leaves either the old
+    // snapshot or the new one, never a torn file. Call with no add() running; searches may run.
+    void save(const std::string& path) const;
+    // Reads a snapshot into memory. The index can keep growing up to `capacity` (default: exactly
+    // the snapshot's size). Throws std::runtime_error on a bad magic, version, size or checksum.
+    static std::unique_ptr<HnswIndex> load(const std::string& path, std::size_t capacity = 0);
+    // Opens a snapshot read-only with mmap: the vectors, level-0 links and codes are used in place
+    // (shared through the page cache, nothing copied); only the per-node levels and the sparse upper
+    // levels are read into memory. add(), build() and quantize() throw. With verify = false the
+    // section checksums are skipped, so opening does not read the whole file.
+    static std::unique_ptr<HnswIndex> open_mmap(const std::string& path, bool verify = true);
+    bool read_only() const noexcept { return mapping_ != nullptr; }
+
     // Read access for tests and tools.
-    const float* vector(std::uint32_t id) const noexcept { return vectors_.row(id); }
+    const float* vector(std::uint32_t id) const noexcept { return vec(id); }
     int level(std::uint32_t id) const noexcept { return levels_[id]; }
     std::vector<std::uint32_t> neighbors(std::uint32_t id, int level) const;
 
@@ -136,9 +152,27 @@ public:
 
 private:
 
-    float dist(const float* a, std::uint32_t id) const noexcept { return dist_(a, vectors_.row(id), dim_); }
+    struct NoAlloc {};
+    HnswIndex(std::size_t dim, Metric metric, std::size_t capacity, HnswParams params, NoAlloc);
+    // A read-only memory mapping of a snapshot file (open_mmap); unmapped on destruction.
+    struct Mapping {
+        void* addr = nullptr;
+        std::size_t bytes = 0;
+        Mapping(void* a, std::size_t b) noexcept : addr(a), bytes(b) {}
+        Mapping(const Mapping&) = delete;
+        Mapping& operator=(const Mapping&) = delete;
+        ~Mapping();
+    };
+
+    const float* vec(std::uint32_t id) const noexcept { return vec_ + std::size_t(id) * dim_; }
+    float* vec(std::uint32_t id) noexcept { return vec_ + std::size_t(id) * dim_; }
+    float dist(const float* a, std::uint32_t id) const noexcept { return dist_(a, vec(id), dim_); }
+    void require_writable(const char* what) const;
+    // Snapshot loading helpers (persist.cpp).
+    void read_levels(const char* levels, const char* upper, std::size_t n);
+    void read_quantizer(const float* lo_scale_inv);
     int level_for(std::uint32_t id) const noexcept;
-    void insert(std::uint32_t id, const float* vec);
+    void insert(std::uint32_t id, const float* src);
     std::mutex& lock_for(std::uint32_t id) const noexcept { return stripes_[id & (kStripes - 1)]; }
     // The entry point and top level, packed so readers get a consistent pair from one atomic load.
     static std::uint64_t pack(std::uint32_t id, int level) noexcept {
@@ -146,10 +180,8 @@ private:
     }
     static std::uint32_t entry_id(std::uint64_t e) noexcept { return std::uint32_t(e); }
     static int entry_level(std::uint64_t e) noexcept { return int(e >> 32) - 1; }  // -1: empty
-    std::uint32_t* links0(std::uint32_t id) noexcept { return level0_.data() + std::size_t(id) * (max_m0_ + 1); }
-    const std::uint32_t* links0(std::uint32_t id) const noexcept {
-        return level0_.data() + std::size_t(id) * (max_m0_ + 1);
-    }
+    std::uint32_t* links0(std::uint32_t id) noexcept { return l0_ + std::size_t(id) * (max_m0_ + 1); }
+    const std::uint32_t* links0(std::uint32_t id) const noexcept { return l0_ + std::size_t(id) * (max_m0_ + 1); }
     // Link list of `id` on `level` as {count pointer, data pointer, capacity}.
     // A node's link list on one level is stored as [count][id x capacity].
     std::uint32_t* links(std::uint32_t id, int level) noexcept;
@@ -199,6 +231,14 @@ private:
     std::vector<std::uint8_t> codes_;  // size() * dim, after quantize()
     bool full_dropped_ = false;
     int prefetch_ = 2;
+
+    // Where the vectors, level-0 links and codes live: the owned storage above, or a snapshot mapped
+    // by open_mmap (then read-only). Every access goes through these.
+    float* vec_ = nullptr;
+    std::uint32_t* l0_ = nullptr;
+    const std::uint8_t* code_ = nullptr;
+    std::size_t coded_ = 0;  // vectors with a code
+    std::unique_ptr<Mapping> mapping_;
 };
 
 }  // namespace vecdex

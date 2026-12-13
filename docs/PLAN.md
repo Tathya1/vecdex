@@ -21,7 +21,8 @@ brute-force baseline (recall) and against hnswlib (speed) on standard ANN-Benchm
 - [x] **M4: int8 scalar quantization.** Per-dimension min/max quantizer, int8 distance kernels,
   two-phase search (quantized graph search, float re-rank). Memory and recall trade-off measured.
 - [ ] **M5: persistence.** Write-ahead log for inserts and deletes (tombstones), snapshots to an
-  immutable segment loaded with `mmap`, crash recovery, kill-and-recover tests.
+  immutable segment loaded with `mmap`, crash recovery, kill-and-recover tests. *Snapshots done
+  (checksummed, atomic replace, load or mmap); the write-ahead log, deletes and crash recovery are not.*
 - [ ] **M6: benchmarks and write-up.** Python bindings (pybind11) for the ANN-Benchmarks harness;
   recall@10 vs QPS on SIFT1M and GloVe-100 against hnswlib with the same parameters and threads;
   build time and memory; README with results and caveats. *SIFT1M and GloVe-100 against hnswlib
@@ -94,3 +95,11 @@ Cut line if time runs short: keep M1–M4 and M6; PQ and filtered search are out
     remaining 2-3%; find what is left of the GloVe gap to hnswlib (try -DVECDEX_NATIVE=ON, and the
     AVX2 kernels' tail handling for dim 100); avoid the full copy of the vectors in quantize() (554 MiB higher peak RSS
     for int8 runs on SIFT); arena allocation; the pybind11 bindings for the ANN-Benchmarks harness.
+- M5 (part 1) done: snapshots. One file per index, sections 64-byte aligned and CRC32C-checked
+  (SSE4.2 when available), written to a temporary file, fsynced, renamed and the directory fsynced.
+  `load()` copies into a growable index; `open_mmap()` uses the vectors, level-0 links and codes in
+  place (storage now sits behind pointers that point at owned arrays or at the mapping), copying only
+  levels and upper links; mutating calls on a mapped index throw. Tests: identical searches after
+  load and mmap for float, int8 and codes-only cosine indexes; growing after load equals building
+  in one go; empty index; corrupted section, header, truncated, foreign and missing files rejected;
+  atomic replace. 200k x 96 timings in results/persistence.md.
