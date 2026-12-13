@@ -45,7 +45,6 @@ public:
 
 private:
     std::vector<float> lo_, scale_, inv_scale_;
-    Isa isa_ = Isa::kAuto;
 };
 
 // Kernels (scalar reference + dispatch); exposed for tests and benchmarks.
