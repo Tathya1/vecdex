@@ -16,14 +16,16 @@ brute-force baseline (recall) and against hnswlib (speed) on standard ANN-Benchm
 - [ ] **M3: fast.** Flat level-0 adjacency next to the vector data (one cache-friendly block per node),
   prefetching of neighbour vectors, visited set with a generation counter (no clearing), arena
   allocation, parallel build with per-node locks, concurrent search during insert (TSan-clean).
-  `perf stat` before/after for each change.
+  `perf stat` before/after for each change. *Done except arena allocation; `perf` is not available on
+  Ada, so the prefetching change was measured with paired timings instead.*
 - [x] **M4: int8 scalar quantization.** Per-dimension min/max quantizer, int8 distance kernels,
   two-phase search (quantized graph search, float re-rank). Memory and recall trade-off measured.
 - [ ] **M5: persistence.** Write-ahead log for inserts and deletes (tombstones), snapshots to an
   immutable segment loaded with `mmap`, crash recovery, kill-and-recover tests.
 - [ ] **M6: benchmarks and write-up.** Python bindings (pybind11) for the ANN-Benchmarks harness;
   recall@10 vs QPS on SIFT1M and GloVe-100 against hnswlib with the same parameters and threads;
-  build time and memory; README with results and caveats.
+  build time and memory; README with results and caveats. *SIFT1M and GloVe-100 against hnswlib
+  done on Ada through the CLI (results/); the pybind11 bindings and the ANN-Benchmarks harness are not.*
 
 Cut line if time runs short: keep M1–M4 and M6; PQ and filtered search are out of scope.
 
@@ -67,3 +69,28 @@ Cut line if time runs short: keep M1–M4 and M6; PQ and filtered search are out
     plateaus at 0.98 (quantization error), QPS 0-18% higher than float.
   - No speed claim yet: these 100k vectors are small enough that the float index also runs from
     cache. The memory-bound case is SIFT1M and larger, to be measured on Ada (M6).
+- M3 (part 2) and first M6 benchmarks, on Ada (IIIT Hyderabad), 2026-12-13/14. 2 x Xeon E5-2640 v4
+  (Broadwell, AVX2, no AVX-512), shared nodes, 1 search thread, M=16, ef_construction=200, k=10, 3
+  interleaved runs per configuration, medians. hnswlib 0.8.0 built on the node with -O3 -march=native;
+  vecdex portable (-DVECDEX_NATIVE=OFF, runtime-dispatched AVX2 kernels). Details and every run:
+  results/ and the README.
+  - `perf stat` is not possible on Ada (perf not installed, perf_event_paranoid=4).
+  - Prefetching retried on 1M-vector indexes: prefetch the next neighbour's visited tag and its whole
+    vector (mode 2) during level-0 search. Same index, 15 paired rounds per case, median speedup:
+    sift float +5.2..+10.2%, sift int8-only +28.5..+33.3%, glove float +13.1..+17.1%, glove int8-only
+    +41.0..+43.6% (ef 10..400); faster in every round. Made the default (27bfb0e). The 2-vCPU VM's
+    100k set fit in cache, which is likely why it showed nothing there.
+  - vecdex vs hnswlib, 1-thread builds, with prefetching: SIFT1M +2.5% (ef=800) to +16.9% (ef=10)
+    QPS at equal recall; build 343.4 vs 388.8 s. GloVe-100: -3.9% to +5.1% QPS, and at ef <= 120
+    vecdex's recall is 0.0019 to 0.0068 lower, so about even or behind; build 693.6 vs 684.4 s.
+    Before prefetching vecdex was 7.9% to 20.0% slower than hnswlib on GloVe at 8 of 9 ef values.
+  - int8 with prefetching: int8-only 7.2..12.8% faster than float on SIFT (recall cap 0.9888) and
+    4.7..9.5% on GloVe; before prefetching it was slower than float on SIFT.
+  - Finding: indexes built with 16 threads searched ~10% slower when the threads spanned both
+    sockets, with identical work per query (distance evaluations within 0.2%) and recall; confined to
+    one socket the gap was 2-3% (results/threads-ab.md). Likely cause, not verified: automatic NUMA
+    balancing (on, on Ada) moves the index's pages toward the build threads' sockets.
+  - Next: place index memory deliberately after a parallel build (or interleave it) and recheck the
+    remaining 2-3%; find what is left of the GloVe gap to hnswlib (try -DVECDEX_NATIVE=ON, and the
+    AVX2 kernels' tail handling for dim 100); avoid the full copy of the vectors in quantize() (554 MiB higher peak RSS
+    for int8 runs on SIFT); arena allocation; the pybind11 bindings for the ANN-Benchmarks harness.
