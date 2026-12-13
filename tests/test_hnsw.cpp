@@ -314,6 +314,8 @@ TEST(hnsw_search_prefetch_does_not_change_results) {
     auto owner = build(base, Metric::kL2);
     HnswIndex& index = *owner;
     index.quantize();
+    CHECK_EQ(index.search_prefetch(), 2);  // the default
+    index.set_search_prefetch(0);
     std::vector<std::vector<Neighbor>> ref, ref_q;
     for (std::size_t q = 0; q < queries.rows(); ++q) {
         ref.push_back(index.search(queries.row(q), 10, 64));

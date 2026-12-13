@@ -239,7 +239,8 @@ int main(int argc, char** argv) try {
             }
             return 0;
         }
-        index.set_search_prefetch(static_cast<int>(num(o, "prefetch", 0)));
+        if (o.count("prefetch")) index.set_search_prefetch(static_cast<int>(num(o, "prefetch", 0)));
+        std::printf("search prefetch mode %d\n", index.search_prefetch());
         sweep("");
         return 0;
     }

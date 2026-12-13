@@ -86,11 +86,12 @@ public:
     void drop_full_vectors();
     bool has_full_vectors() const noexcept { return !full_dropped_; }
 
-    // Software prefetching in the level-0 search loop (search() and search_quantized()), an M3
-    // experiment: 0 = none; 1 = while one neighbour is scored, prefetch the next neighbour's
-    // visited tag and the first cache line of its vector or code (what hnswlib does); 2 = the same
-    // with every cache line of the vector or code. Results do not depend on it. Set it while no
-    // search is running.
+    // Software prefetching in the level-0 search loop (search() and search_quantized()):
+    // 0 = none; 1 = while one neighbour is scored, prefetch the next neighbour's visited tag and the
+    // first cache line of its vector or code (what hnswlib does); 2 (the default) = the same with
+    // every cache line of the vector or code. Results do not depend on it. Set it while no search
+    // is running. On Ada (Xeon E5-2640 v4, 1M-vector indexes) mode 2 gave +5..17% QPS for float
+    // and +28..44% for int8 over mode 0 (results/prefetch.md).
     void set_search_prefetch(int mode);
     int search_prefetch() const noexcept { return prefetch_; }
 
@@ -192,7 +193,7 @@ private:
     ScalarQuantizer quantizer_;
     std::vector<std::uint8_t> codes_;  // size() * dim, after quantize()
     bool full_dropped_ = false;
-    int prefetch_ = 0;
+    int prefetch_ = 2;
 };
 
 }  // namespace vecdex
