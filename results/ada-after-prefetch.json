@@ -1,0 +1,2098 @@
+{
+ "note": "medians/min/max over repeated runs; see results/raw/*/runs.jsonl for every run",
+ "configs": [
+  {
+   "dataset": "glove-100-angular",
+   "library": "hnswlib",
+   "mode": "float",
+   "build_threads": 1,
+   "search_threads": 1,
+   "sources": [
+    "glove-100-angular-129722"
+   ],
+   "reps": 3,
+   "build_s": {
+    "median": 684.38,
+    "min": 683.62,
+    "max": 686.7,
+    "n": 3
+   },
+   "peak_rss_mib": {
+    "median": 1216.89453125,
+    "min": 1216.6875,
+    "max": 1217.0703125,
+    "n": 3
+   },
+   "hnswlib_index_file_mib": {
+    "median": 619.1,
+    "min": 619.1,
+    "max": 619.1,
+    "n": 3
+   },
+   "ef": [
+    {
+     "ef": 10,
+     "recall": {
+      "median": 0.4732,
+      "min": 0.4732,
+      "max": 0.4732,
+      "n": 3
+     },
+     "qps": {
+      "median": 20554.0,
+      "min": 19936.0,
+      "max": 20827.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 20,
+     "recall": {
+      "median": 0.599,
+      "min": 0.599,
+      "max": 0.599,
+      "n": 3
+     },
+     "qps": {
+      "median": 12888.0,
+      "min": 11896.0,
+      "max": 13155.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 40,
+     "recall": {
+      "median": 0.7052,
+      "min": 0.7052,
+      "max": 0.7052,
+      "n": 3
+     },
+     "qps": {
+      "median": 7700.0,
+      "min": 7501.0,
+      "max": 7958.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 80,
+     "recall": {
+      "median": 0.7884,
+      "min": 0.7884,
+      "max": 0.7884,
+      "n": 3
+     },
+     "qps": {
+      "median": 4390.0,
+      "min": 4252.0,
+      "max": 4574.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 120,
+     "recall": {
+      "median": 0.8275,
+      "min": 0.8275,
+      "max": 0.8275,
+      "n": 3
+     },
+     "qps": {
+      "median": 3192.0,
+      "min": 3166.0,
+      "max": 3194.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 200,
+     "recall": {
+      "median": 0.8672,
+      "min": 0.8672,
+      "max": 0.8672,
+      "n": 3
+     },
+     "qps": {
+      "median": 2060.0,
+      "min": 2009.0,
+      "max": 2081.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 400,
+     "recall": {
+      "median": 0.9121,
+      "min": 0.9121,
+      "max": 0.9121,
+      "n": 3
+     },
+     "qps": {
+      "median": 1091.0,
+      "min": 1086.0,
+      "max": 1105.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 600,
+     "recall": {
+      "median": 0.933,
+      "min": 0.933,
+      "max": 0.933,
+      "n": 3
+     },
+     "qps": {
+      "median": 749.0,
+      "min": 730.0,
+      "max": 756.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 800,
+     "recall": {
+      "median": 0.946,
+      "min": 0.946,
+      "max": 0.946,
+      "n": 3
+     },
+     "qps": {
+      "median": 574.0,
+      "min": 571.0,
+      "max": 575.0,
+      "n": 3
+     }
+    }
+   ]
+  },
+  {
+   "dataset": "glove-100-angular",
+   "library": "hnswlib",
+   "mode": "float",
+   "build_threads": 16,
+   "search_threads": 1,
+   "sources": [
+    "glove-100-angular-129723"
+   ],
+   "reps": 3,
+   "build_s": {
+    "median": 78.31,
+    "min": 78.2,
+    "max": 78.53,
+    "n": 3
+   },
+   "peak_rss_mib": {
+    "median": 1252.51171875,
+    "min": 1252.41015625,
+    "max": 1252.6640625,
+    "n": 3
+   },
+   "hnswlib_index_file_mib": {
+    "median": 619.1,
+    "min": 619.1,
+    "max": 619.1,
+    "n": 3
+   },
+   "ef": [
+    {
+     "ef": 10,
+     "recall": {
+      "median": 0.4713,
+      "min": 0.4709,
+      "max": 0.4721,
+      "n": 3
+     },
+     "qps": {
+      "median": 23523.0,
+      "min": 23397.0,
+      "max": 23806.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 20,
+     "recall": {
+      "median": 0.5967,
+      "min": 0.5946,
+      "max": 0.5973,
+      "n": 3
+     },
+     "qps": {
+      "median": 14753.0,
+      "min": 14502.0,
+      "max": 14805.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 40,
+     "recall": {
+      "median": 0.7009,
+      "min": 0.7006,
+      "max": 0.7037,
+      "n": 3
+     },
+     "qps": {
+      "median": 8858.0,
+      "min": 8798.0,
+      "max": 8859.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 80,
+     "recall": {
+      "median": 0.7862,
+      "min": 0.786,
+      "max": 0.7871,
+      "n": 3
+     },
+     "qps": {
+      "median": 4911.0,
+      "min": 4882.0,
+      "max": 4961.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 120,
+     "recall": {
+      "median": 0.8256,
+      "min": 0.8254,
+      "max": 0.8258,
+      "n": 3
+     },
+     "qps": {
+      "median": 3552.0,
+      "min": 3455.0,
+      "max": 3563.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 200,
+     "recall": {
+      "median": 0.8666,
+      "min": 0.8659,
+      "max": 0.867,
+      "n": 3
+     },
+     "qps": {
+      "median": 2251.0,
+      "min": 2244.0,
+      "max": 2259.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 400,
+     "recall": {
+      "median": 0.9121,
+      "min": 0.9114,
+      "max": 0.9123,
+      "n": 3
+     },
+     "qps": {
+      "median": 1237.0,
+      "min": 1232.0,
+      "max": 1247.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 600,
+     "recall": {
+      "median": 0.9331,
+      "min": 0.9331,
+      "max": 0.9331,
+      "n": 3
+     },
+     "qps": {
+      "median": 850.0,
+      "min": 847.0,
+      "max": 857.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 800,
+     "recall": {
+      "median": 0.9458,
+      "min": 0.9455,
+      "max": 0.9459,
+      "n": 3
+     },
+     "qps": {
+      "median": 647.0,
+      "min": 645.0,
+      "max": 648.0,
+      "n": 3
+     }
+    }
+   ]
+  },
+  {
+   "dataset": "glove-100-angular",
+   "library": "vecdex",
+   "mode": "float",
+   "build_threads": 1,
+   "search_threads": 1,
+   "sources": [
+    "glove-100-angular-129722"
+   ],
+   "reps": 3,
+   "build_s": {
+    "median": 693.62,
+    "min": 689.01,
+    "max": 695.66,
+    "n": 3
+   },
+   "peak_rss_mib": {
+    "median": 1110.76953125,
+    "min": 1110.62109375,
+    "max": 1110.87890625,
+    "n": 3
+   },
+   "vecdex_index_mib": {
+    "median": 605.6,
+    "min": 605.6,
+    "max": 605.6,
+    "n": 3
+   },
+   "kernels": [
+    "avx2"
+   ],
+   "ef": [
+    {
+     "ef": 10,
+     "recall": {
+      "median": 0.469,
+      "min": 0.469,
+      "max": 0.469,
+      "n": 3
+     },
+     "qps": {
+      "median": 21595.0,
+      "min": 21186.0,
+      "max": 21883.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 20,
+     "recall": {
+      "median": 0.5922,
+      "min": 0.5922,
+      "max": 0.5922,
+      "n": 3
+     },
+     "qps": {
+      "median": 13104.0,
+      "min": 12446.0,
+      "max": 13144.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 40,
+     "recall": {
+      "median": 0.7018,
+      "min": 0.7018,
+      "max": 0.7018,
+      "n": 3
+     },
+     "qps": {
+      "median": 7738.0,
+      "min": 7427.0,
+      "max": 7904.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 80,
+     "recall": {
+      "median": 0.7865,
+      "min": 0.7865,
+      "max": 0.7865,
+      "n": 3
+     },
+     "qps": {
+      "median": 4388.0,
+      "min": 4183.0,
+      "max": 4460.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 120,
+     "recall": {
+      "median": 0.8249,
+      "min": 0.8249,
+      "max": 0.8249,
+      "n": 3
+     },
+     "qps": {
+      "median": 3234.0,
+      "min": 3174.0,
+      "max": 3249.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 200,
+     "recall": {
+      "median": 0.8665,
+      "min": 0.8665,
+      "max": 0.8665,
+      "n": 3
+     },
+     "qps": {
+      "median": 1980.0,
+      "min": 1961.0,
+      "max": 2042.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 400,
+     "recall": {
+      "median": 0.9119,
+      "min": 0.9119,
+      "max": 0.9119,
+      "n": 3
+     },
+     "qps": {
+      "median": 1081.0,
+      "min": 1077.0,
+      "max": 1092.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 600,
+     "recall": {
+      "median": 0.9331,
+      "min": 0.9331,
+      "max": 0.9331,
+      "n": 3
+     },
+     "qps": {
+      "median": 728.0,
+      "min": 727.0,
+      "max": 737.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 800,
+     "recall": {
+      "median": 0.9462,
+      "min": 0.9462,
+      "max": 0.9462,
+      "n": 3
+     },
+     "qps": {
+      "median": 556.0,
+      "min": 547.0,
+      "max": 561.0,
+      "n": 3
+     }
+    }
+   ]
+  },
+  {
+   "dataset": "glove-100-angular",
+   "library": "vecdex",
+   "mode": "float",
+   "build_threads": 16,
+   "search_threads": 1,
+   "sources": [
+    "glove-100-angular-129723"
+   ],
+   "reps": 3,
+   "build_s": {
+    "median": 78.32,
+    "min": 77.96,
+    "max": 78.46,
+    "n": 3
+   },
+   "peak_rss_mib": {
+    "median": 1173.9296875,
+    "min": 1173.8671875,
+    "max": 1173.94921875,
+    "n": 3
+   },
+   "vecdex_index_mib": {
+    "median": 605.6,
+    "min": 605.6,
+    "max": 605.6,
+    "n": 3
+   },
+   "kernels": [
+    "avx2"
+   ],
+   "ef": [
+    {
+     "ef": 10,
+     "recall": {
+      "median": 0.4676,
+      "min": 0.4669,
+      "max": 0.4677,
+      "n": 3
+     },
+     "qps": {
+      "median": 24229.0,
+      "min": 24217.0,
+      "max": 24426.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 20,
+     "recall": {
+      "median": 0.591,
+      "min": 0.5906,
+      "max": 0.592,
+      "n": 3
+     },
+     "qps": {
+      "median": 14958.0,
+      "min": 14865.0,
+      "max": 15119.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 40,
+     "recall": {
+      "median": 0.6999,
+      "min": 0.6994,
+      "max": 0.7004,
+      "n": 3
+     },
+     "qps": {
+      "median": 9075.0,
+      "min": 9075.0,
+      "max": 9204.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 80,
+     "recall": {
+      "median": 0.7858,
+      "min": 0.7854,
+      "max": 0.7859,
+      "n": 3
+     },
+     "qps": {
+      "median": 5220.0,
+      "min": 5193.0,
+      "max": 5319.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 120,
+     "recall": {
+      "median": 0.8239,
+      "min": 0.8238,
+      "max": 0.8246,
+      "n": 3
+     },
+     "qps": {
+      "median": 3694.0,
+      "min": 3624.0,
+      "max": 3779.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 200,
+     "recall": {
+      "median": 0.8666,
+      "min": 0.8661,
+      "max": 0.8668,
+      "n": 3
+     },
+     "qps": {
+      "median": 2327.0,
+      "min": 2312.0,
+      "max": 2351.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 400,
+     "recall": {
+      "median": 0.9116,
+      "min": 0.9111,
+      "max": 0.9117,
+      "n": 3
+     },
+     "qps": {
+      "median": 1240.0,
+      "min": 1236.0,
+      "max": 1246.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 600,
+     "recall": {
+      "median": 0.9328,
+      "min": 0.9327,
+      "max": 0.9329,
+      "n": 3
+     },
+     "qps": {
+      "median": 842.0,
+      "min": 815.0,
+      "max": 865.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 800,
+     "recall": {
+      "median": 0.9458,
+      "min": 0.9457,
+      "max": 0.9459,
+      "n": 3
+     },
+     "qps": {
+      "median": 643.0,
+      "min": 630.0,
+      "max": 648.0,
+      "n": 3
+     }
+    }
+   ]
+  },
+  {
+   "dataset": "glove-100-angular",
+   "library": "vecdex",
+   "mode": "int8+rerank",
+   "build_threads": 16,
+   "search_threads": 1,
+   "sources": [
+    "glove-100-angular-129723"
+   ],
+   "reps": 3,
+   "build_s": {
+    "median": 78.31,
+    "min": 78.06,
+    "max": 78.49,
+    "n": 3
+   },
+   "peak_rss_mib": {
+    "median": 1670.75390625,
+    "min": 1670.671875,
+    "max": 1670.83203125,
+    "n": 3
+   },
+   "vecdex_index_mib": {
+    "median": 605.6,
+    "min": 605.6,
+    "max": 605.6,
+    "n": 3
+   },
+   "int8_vectors_mib": {
+    "median": 451.5,
+    "min": 451.5,
+    "max": 451.5,
+    "n": 3
+   },
+   "int8_codes_mib": {
+    "median": 112.9,
+    "min": 112.9,
+    "max": 112.9,
+    "n": 3
+   },
+   "int8_links_mib": {
+    "median": 154.1,
+    "min": 154.1,
+    "max": 154.1,
+    "n": 3
+   },
+   "kernels": [
+    "avx2"
+   ],
+   "ef": [
+    {
+     "ef": 10,
+     "recall": {
+      "median": 0.4668,
+      "min": 0.4667,
+      "max": 0.4676,
+      "n": 3
+     },
+     "qps": {
+      "median": 24618.0,
+      "min": 24485.0,
+      "max": 25341.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 20,
+     "recall": {
+      "median": 0.5928,
+      "min": 0.5926,
+      "max": 0.5929,
+      "n": 3
+     },
+     "qps": {
+      "median": 15397.0,
+      "min": 15360.0,
+      "max": 15812.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 40,
+     "recall": {
+      "median": 0.7009,
+      "min": 0.7008,
+      "max": 0.7009,
+      "n": 3
+     },
+     "qps": {
+      "median": 9097.0,
+      "min": 8793.0,
+      "max": 9337.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 80,
+     "recall": {
+      "median": 0.7862,
+      "min": 0.7861,
+      "max": 0.7863,
+      "n": 3
+     },
+     "qps": {
+      "median": 5098.0,
+      "min": 5083.0,
+      "max": 5216.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 120,
+     "recall": {
+      "median": 0.8247,
+      "min": 0.8246,
+      "max": 0.825,
+      "n": 3
+     },
+     "qps": {
+      "median": 3695.0,
+      "min": 3685.0,
+      "max": 3703.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 200,
+     "recall": {
+      "median": 0.8665,
+      "min": 0.8662,
+      "max": 0.8668,
+      "n": 3
+     },
+     "qps": {
+      "median": 2351.0,
+      "min": 2335.0,
+      "max": 2369.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 400,
+     "recall": {
+      "median": 0.9115,
+      "min": 0.9113,
+      "max": 0.9115,
+      "n": 3
+     },
+     "qps": {
+      "median": 1247.0,
+      "min": 1238.0,
+      "max": 1274.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 600,
+     "recall": {
+      "median": 0.9328,
+      "min": 0.9327,
+      "max": 0.9329,
+      "n": 3
+     },
+     "qps": {
+      "median": 843.0,
+      "min": 842.0,
+      "max": 862.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 800,
+     "recall": {
+      "median": 0.9457,
+      "min": 0.9456,
+      "max": 0.946,
+      "n": 3
+     },
+     "qps": {
+      "median": 649.0,
+      "min": 647.0,
+      "max": 650.0,
+      "n": 3
+     }
+    }
+   ]
+  },
+  {
+   "dataset": "glove-100-angular",
+   "library": "vecdex",
+   "mode": "int8-only",
+   "build_threads": 16,
+   "search_threads": 1,
+   "sources": [
+    "glove-100-angular-129723"
+   ],
+   "reps": 3,
+   "build_s": {
+    "median": 77.92,
+    "min": 77.8,
+    "max": 78.85,
+    "n": 3
+   },
+   "peak_rss_mib": {
+    "median": 1670.67578125,
+    "min": 1670.66796875,
+    "max": 1670.8671875,
+    "n": 3
+   },
+   "vecdex_index_mib": {
+    "median": 605.6,
+    "min": 605.6,
+    "max": 605.6,
+    "n": 3
+   },
+   "int8_vectors_mib": {
+    "median": 0.0,
+    "min": 0.0,
+    "max": 0.0,
+    "n": 3
+   },
+   "int8_codes_mib": {
+    "median": 112.9,
+    "min": 112.9,
+    "max": 112.9,
+    "n": 3
+   },
+   "int8_links_mib": {
+    "median": 154.1,
+    "min": 154.1,
+    "max": 154.1,
+    "n": 3
+   },
+   "kernels": [
+    "avx2"
+   ],
+   "ef": [
+    {
+     "ef": 10,
+     "recall": {
+      "median": 0.4669,
+      "min": 0.4662,
+      "max": 0.4673,
+      "n": 3
+     },
+     "qps": {
+      "median": 25495.0,
+      "min": 25005.0,
+      "max": 25533.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 20,
+     "recall": {
+      "median": 0.5889,
+      "min": 0.5883,
+      "max": 0.589,
+      "n": 3
+     },
+     "qps": {
+      "median": 15862.0,
+      "min": 15765.0,
+      "max": 16053.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 40,
+     "recall": {
+      "median": 0.6941,
+      "min": 0.6935,
+      "max": 0.6947,
+      "n": 3
+     },
+     "qps": {
+      "median": 9501.0,
+      "min": 9411.0,
+      "max": 9625.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 80,
+     "recall": {
+      "median": 0.7767,
+      "min": 0.7764,
+      "max": 0.7768,
+      "n": 3
+     },
+     "qps": {
+      "median": 5496.0,
+      "min": 5451.0,
+      "max": 5516.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 120,
+     "recall": {
+      "median": 0.814,
+      "min": 0.8137,
+      "max": 0.8143,
+      "n": 3
+     },
+     "qps": {
+      "median": 3914.0,
+      "min": 3872.0,
+      "max": 3949.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 200,
+     "recall": {
+      "median": 0.8541,
+      "min": 0.8538,
+      "max": 0.8541,
+      "n": 3
+     },
+     "qps": {
+      "median": 2516.0,
+      "min": 2492.0,
+      "max": 2593.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 400,
+     "recall": {
+      "median": 0.897,
+      "min": 0.8968,
+      "max": 0.897,
+      "n": 3
+     },
+     "qps": {
+      "median": 1345.0,
+      "min": 1329.0,
+      "max": 1346.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 600,
+     "recall": {
+      "median": 0.9172,
+      "min": 0.9172,
+      "max": 0.9173,
+      "n": 3
+     },
+     "qps": {
+      "median": 921.0,
+      "min": 914.0,
+      "max": 930.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 800,
+     "recall": {
+      "median": 0.9293,
+      "min": 0.9293,
+      "max": 0.9295,
+      "n": 3
+     },
+     "qps": {
+      "median": 704.0,
+      "min": 701.0,
+      "max": 704.0,
+      "n": 3
+     }
+    }
+   ]
+  },
+  {
+   "dataset": "sift-128-euclidean",
+   "library": "hnswlib",
+   "mode": "float",
+   "build_threads": 1,
+   "search_threads": 1,
+   "sources": [
+    "sift-128-euclidean-129607"
+   ],
+   "reps": 3,
+   "build_s": {
+    "median": 388.83,
+    "min": 386.41,
+    "max": 391.2,
+    "n": 3
+   },
+   "peak_rss_mib": {
+    "median": 1251.13671875,
+    "min": 1250.8671875,
+    "max": 1251.20703125,
+    "n": 3
+   },
+   "hnswlib_index_file_mib": {
+    "median": 629.9,
+    "min": 629.9,
+    "max": 629.9,
+    "n": 3
+   },
+   "ef": [
+    {
+     "ef": 10,
+     "recall": {
+      "median": 0.7072,
+      "min": 0.7072,
+      "max": 0.7072,
+      "n": 3
+     },
+     "qps": {
+      "median": 25798.0,
+      "min": 22037.0,
+      "max": 25978.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 20,
+     "recall": {
+      "median": 0.8382,
+      "min": 0.8382,
+      "max": 0.8382,
+      "n": 3
+     },
+     "qps": {
+      "median": 16631.0,
+      "min": 16251.0,
+      "max": 17030.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 40,
+     "recall": {
+      "median": 0.9266,
+      "min": 0.9266,
+      "max": 0.9266,
+      "n": 3
+     },
+     "qps": {
+      "median": 10152.0,
+      "min": 9927.0,
+      "max": 10257.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 80,
+     "recall": {
+      "median": 0.9746,
+      "min": 0.9746,
+      "max": 0.9746,
+      "n": 3
+     },
+     "qps": {
+      "median": 5627.0,
+      "min": 5533.0,
+      "max": 5818.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 120,
+     "recall": {
+      "median": 0.988,
+      "min": 0.988,
+      "max": 0.988,
+      "n": 3
+     },
+     "qps": {
+      "median": 4077.0,
+      "min": 4033.0,
+      "max": 4112.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 200,
+     "recall": {
+      "median": 0.9955,
+      "min": 0.9955,
+      "max": 0.9955,
+      "n": 3
+     },
+     "qps": {
+      "median": 2599.0,
+      "min": 2587.0,
+      "max": 2613.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 400,
+     "recall": {
+      "median": 0.9987,
+      "min": 0.9987,
+      "max": 0.9987,
+      "n": 3
+     },
+     "qps": {
+      "median": 1410.0,
+      "min": 1401.0,
+      "max": 1415.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 600,
+     "recall": {
+      "median": 0.9991,
+      "min": 0.9991,
+      "max": 0.9991,
+      "n": 3
+     },
+     "qps": {
+      "median": 989.0,
+      "min": 986.0,
+      "max": 989.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 800,
+     "recall": {
+      "median": 0.9992,
+      "min": 0.9992,
+      "max": 0.9992,
+      "n": 3
+     },
+     "qps": {
+      "median": 765.0,
+      "min": 759.0,
+      "max": 771.0,
+      "n": 3
+     }
+    }
+   ]
+  },
+  {
+   "dataset": "sift-128-euclidean",
+   "library": "hnswlib",
+   "mode": "float",
+   "build_threads": 16,
+   "search_threads": 1,
+   "sources": [
+    "sift-128-euclidean-129607"
+   ],
+   "reps": 3,
+   "build_s": {
+    "median": 58.76,
+    "min": 58.56,
+    "max": 58.92,
+    "n": 3
+   },
+   "peak_rss_mib": {
+    "median": 1282.02734375,
+    "min": 1281.95703125,
+    "max": 1282.3359375,
+    "n": 3
+   },
+   "hnswlib_index_file_mib": {
+    "median": 629.9,
+    "min": 629.9,
+    "max": 629.9,
+    "n": 3
+   },
+   "ef": [
+    {
+     "ef": 10,
+     "recall": {
+      "median": 0.7086,
+      "min": 0.7082,
+      "max": 0.7086,
+      "n": 3
+     },
+     "qps": {
+      "median": 25906.0,
+      "min": 25886.0,
+      "max": 26005.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 20,
+     "recall": {
+      "median": 0.8398,
+      "min": 0.8386,
+      "max": 0.8401,
+      "n": 3
+     },
+     "qps": {
+      "median": 16941.0,
+      "min": 16529.0,
+      "max": 16966.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 40,
+     "recall": {
+      "median": 0.9271,
+      "min": 0.9271,
+      "max": 0.9277,
+      "n": 3
+     },
+     "qps": {
+      "median": 10159.0,
+      "min": 9903.0,
+      "max": 10198.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 80,
+     "recall": {
+      "median": 0.9747,
+      "min": 0.9745,
+      "max": 0.9748,
+      "n": 3
+     },
+     "qps": {
+      "median": 5562.0,
+      "min": 5391.0,
+      "max": 5565.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 120,
+     "recall": {
+      "median": 0.9879,
+      "min": 0.9878,
+      "max": 0.9881,
+      "n": 3
+     },
+     "qps": {
+      "median": 3908.0,
+      "min": 3803.0,
+      "max": 3915.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 200,
+     "recall": {
+      "median": 0.9956,
+      "min": 0.9956,
+      "max": 0.9956,
+      "n": 3
+     },
+     "qps": {
+      "median": 2596.0,
+      "min": 2544.0,
+      "max": 2599.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 400,
+     "recall": {
+      "median": 0.9987,
+      "min": 0.9986,
+      "max": 0.9987,
+      "n": 3
+     },
+     "qps": {
+      "median": 1351.0,
+      "min": 1338.0,
+      "max": 1380.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 600,
+     "recall": {
+      "median": 0.9991,
+      "min": 0.9991,
+      "max": 0.9992,
+      "n": 3
+     },
+     "qps": {
+      "median": 961.0,
+      "min": 945.0,
+      "max": 975.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 800,
+     "recall": {
+      "median": 0.9992,
+      "min": 0.9992,
+      "max": 0.9993,
+      "n": 3
+     },
+     "qps": {
+      "median": 754.0,
+      "min": 743.0,
+      "max": 758.0,
+      "n": 3
+     }
+    }
+   ]
+  },
+  {
+   "dataset": "sift-128-euclidean",
+   "library": "vecdex",
+   "mode": "float",
+   "build_threads": 1,
+   "search_threads": 1,
+   "sources": [
+    "sift-128-euclidean-129607"
+   ],
+   "reps": 3,
+   "build_s": {
+    "median": 343.36,
+    "min": 340.63,
+    "max": 343.97,
+    "n": 3
+   },
+   "peak_rss_mib": {
+    "median": 1154.9609375,
+    "min": 1154.921875,
+    "max": 1154.99609375,
+    "n": 3
+   },
+   "vecdex_index_mib": {
+    "median": 618.5,
+    "min": 618.5,
+    "max": 618.5,
+    "n": 3
+   },
+   "kernels": [
+    "avx2"
+   ],
+   "ef": [
+    {
+     "ef": 10,
+     "recall": {
+      "median": 0.7089,
+      "min": 0.7089,
+      "max": 0.7089,
+      "n": 3
+     },
+     "qps": {
+      "median": 30162.0,
+      "min": 29330.0,
+      "max": 30226.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 20,
+     "recall": {
+      "median": 0.8379,
+      "min": 0.8379,
+      "max": 0.8379,
+      "n": 3
+     },
+     "qps": {
+      "median": 19284.0,
+      "min": 18898.0,
+      "max": 19329.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 40,
+     "recall": {
+      "median": 0.927,
+      "min": 0.927,
+      "max": 0.927,
+      "n": 3
+     },
+     "qps": {
+      "median": 11330.0,
+      "min": 11305.0,
+      "max": 11438.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 80,
+     "recall": {
+      "median": 0.9747,
+      "min": 0.9747,
+      "max": 0.9747,
+      "n": 3
+     },
+     "qps": {
+      "median": 6339.0,
+      "min": 6317.0,
+      "max": 6342.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 120,
+     "recall": {
+      "median": 0.9878,
+      "min": 0.9878,
+      "max": 0.9878,
+      "n": 3
+     },
+     "qps": {
+      "median": 4426.0,
+      "min": 4423.0,
+      "max": 4434.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 200,
+     "recall": {
+      "median": 0.9956,
+      "min": 0.9956,
+      "max": 0.9956,
+      "n": 3
+     },
+     "qps": {
+      "median": 2810.0,
+      "min": 2780.0,
+      "max": 2811.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 400,
+     "recall": {
+      "median": 0.9987,
+      "min": 0.9987,
+      "max": 0.9987,
+      "n": 3
+     },
+     "qps": {
+      "median": 1486.0,
+      "min": 1484.0,
+      "max": 1490.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 600,
+     "recall": {
+      "median": 0.9992,
+      "min": 0.9992,
+      "max": 0.9992,
+      "n": 3
+     },
+     "qps": {
+      "median": 1022.0,
+      "min": 1017.0,
+      "max": 1028.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 800,
+     "recall": {
+      "median": 0.9993,
+      "min": 0.9993,
+      "max": 0.9993,
+      "n": 3
+     },
+     "qps": {
+      "median": 784.0,
+      "min": 783.0,
+      "max": 787.0,
+      "n": 3
+     }
+    }
+   ]
+  },
+  {
+   "dataset": "sift-128-euclidean",
+   "library": "vecdex",
+   "mode": "float",
+   "build_threads": 16,
+   "search_threads": 1,
+   "sources": [
+    "sift-128-euclidean-129607"
+   ],
+   "reps": 3,
+   "build_s": {
+    "median": 51.93,
+    "min": 51.75,
+    "max": 51.97,
+    "n": 3
+   },
+   "peak_rss_mib": {
+    "median": 1208.48046875,
+    "min": 1208.47265625,
+    "max": 1208.578125,
+    "n": 3
+   },
+   "vecdex_index_mib": {
+    "median": 618.5,
+    "min": 618.5,
+    "max": 618.5,
+    "n": 3
+   },
+   "kernels": [
+    "avx2"
+   ],
+   "ef": [
+    {
+     "ef": 10,
+     "recall": {
+      "median": 0.7083,
+      "min": 0.7083,
+      "max": 0.7086,
+      "n": 3
+     },
+     "qps": {
+      "median": 29857.0,
+      "min": 29564.0,
+      "max": 29969.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 20,
+     "recall": {
+      "median": 0.837,
+      "min": 0.8369,
+      "max": 0.8371,
+      "n": 3
+     },
+     "qps": {
+      "median": 19318.0,
+      "min": 19314.0,
+      "max": 19440.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 40,
+     "recall": {
+      "median": 0.9264,
+      "min": 0.9264,
+      "max": 0.9265,
+      "n": 3
+     },
+     "qps": {
+      "median": 11484.0,
+      "min": 11450.0,
+      "max": 11540.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 80,
+     "recall": {
+      "median": 0.9744,
+      "min": 0.9744,
+      "max": 0.9745,
+      "n": 3
+     },
+     "qps": {
+      "median": 6410.0,
+      "min": 6375.0,
+      "max": 6449.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 120,
+     "recall": {
+      "median": 0.9877,
+      "min": 0.9876,
+      "max": 0.9877,
+      "n": 3
+     },
+     "qps": {
+      "median": 4450.0,
+      "min": 4387.0,
+      "max": 4502.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 200,
+     "recall": {
+      "median": 0.9954,
+      "min": 0.9953,
+      "max": 0.9954,
+      "n": 3
+     },
+     "qps": {
+      "median": 2830.0,
+      "min": 2776.0,
+      "max": 2846.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 400,
+     "recall": {
+      "median": 0.9986,
+      "min": 0.9986,
+      "max": 0.9986,
+      "n": 3
+     },
+     "qps": {
+      "median": 1502.0,
+      "min": 1472.0,
+      "max": 1509.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 600,
+     "recall": {
+      "median": 0.9991,
+      "min": 0.9991,
+      "max": 0.9991,
+      "n": 3
+     },
+     "qps": {
+      "median": 1035.0,
+      "min": 1020.0,
+      "max": 1040.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 800,
+     "recall": {
+      "median": 0.9992,
+      "min": 0.9992,
+      "max": 0.9992,
+      "n": 3
+     },
+     "qps": {
+      "median": 797.0,
+      "min": 786.0,
+      "max": 800.0,
+      "n": 3
+     }
+    }
+   ]
+  },
+  {
+   "dataset": "sift-128-euclidean",
+   "library": "vecdex",
+   "mode": "int8+rerank",
+   "build_threads": 16,
+   "search_threads": 1,
+   "sources": [
+    "sift-128-euclidean-129607"
+   ],
+   "reps": 3,
+   "build_s": {
+    "median": 51.85,
+    "min": 51.8,
+    "max": 52.01,
+    "n": 3
+   },
+   "peak_rss_mib": {
+    "median": 1761.765625,
+    "min": 1761.6484375,
+    "max": 1761.8515625,
+    "n": 3
+   },
+   "vecdex_index_mib": {
+    "median": 618.5,
+    "min": 618.5,
+    "max": 618.5,
+    "n": 3
+   },
+   "int8_vectors_mib": {
+    "median": 488.3,
+    "min": 488.3,
+    "max": 488.3,
+    "n": 3
+   },
+   "int8_codes_mib": {
+    "median": 122.1,
+    "min": 122.1,
+    "max": 122.1,
+    "n": 3
+   },
+   "int8_links_mib": {
+    "median": 130.2,
+    "min": 130.2,
+    "max": 130.2,
+    "n": 3
+   },
+   "kernels": [
+    "avx2"
+   ],
+   "ef": [
+    {
+     "ef": 10,
+     "recall": {
+      "median": 0.7066,
+      "min": 0.7064,
+      "max": 0.7067,
+      "n": 3
+     },
+     "qps": {
+      "median": 30714.0,
+      "min": 30673.0,
+      "max": 30913.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 20,
+     "recall": {
+      "median": 0.8375,
+      "min": 0.8375,
+      "max": 0.8375,
+      "n": 3
+     },
+     "qps": {
+      "median": 19802.0,
+      "min": 19769.0,
+      "max": 19842.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 40,
+     "recall": {
+      "median": 0.9264,
+      "min": 0.9264,
+      "max": 0.9265,
+      "n": 3
+     },
+     "qps": {
+      "median": 11699.0,
+      "min": 11696.0,
+      "max": 11719.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 80,
+     "recall": {
+      "median": 0.9742,
+      "min": 0.9742,
+      "max": 0.9743,
+      "n": 3
+     },
+     "qps": {
+      "median": 6530.0,
+      "min": 6477.0,
+      "max": 6585.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 120,
+     "recall": {
+      "median": 0.9877,
+      "min": 0.9877,
+      "max": 0.9877,
+      "n": 3
+     },
+     "qps": {
+      "median": 4576.0,
+      "min": 4569.0,
+      "max": 4612.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 200,
+     "recall": {
+      "median": 0.9953,
+      "min": 0.9953,
+      "max": 0.9953,
+      "n": 3
+     },
+     "qps": {
+      "median": 2894.0,
+      "min": 2885.0,
+      "max": 2913.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 400,
+     "recall": {
+      "median": 0.9987,
+      "min": 0.9987,
+      "max": 0.9987,
+      "n": 3
+     },
+     "qps": {
+      "median": 1545.0,
+      "min": 1537.0,
+      "max": 1552.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 600,
+     "recall": {
+      "median": 0.9991,
+      "min": 0.9991,
+      "max": 0.9991,
+      "n": 3
+     },
+     "qps": {
+      "median": 1063.0,
+      "min": 1041.0,
+      "max": 1065.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 800,
+     "recall": {
+      "median": 0.9992,
+      "min": 0.9992,
+      "max": 0.9992,
+      "n": 3
+     },
+     "qps": {
+      "median": 816.0,
+      "min": 789.0,
+      "max": 822.0,
+      "n": 3
+     }
+    }
+   ]
+  },
+  {
+   "dataset": "sift-128-euclidean",
+   "library": "vecdex",
+   "mode": "int8-only",
+   "build_threads": 16,
+   "search_threads": 1,
+   "sources": [
+    "sift-128-euclidean-129607"
+   ],
+   "reps": 3,
+   "build_s": {
+    "median": 51.9,
+    "min": 51.81,
+    "max": 52.14,
+    "n": 3
+   },
+   "peak_rss_mib": {
+    "median": 1761.8125,
+    "min": 1761.55859375,
+    "max": 1761.83203125,
+    "n": 3
+   },
+   "vecdex_index_mib": {
+    "median": 618.5,
+    "min": 618.5,
+    "max": 618.5,
+    "n": 3
+   },
+   "int8_vectors_mib": {
+    "median": 0.0,
+    "min": 0.0,
+    "max": 0.0,
+    "n": 3
+   },
+   "int8_codes_mib": {
+    "median": 122.1,
+    "min": 122.1,
+    "max": 122.1,
+    "n": 3
+   },
+   "int8_links_mib": {
+    "median": 130.2,
+    "min": 130.2,
+    "max": 130.2,
+    "n": 3
+   },
+   "kernels": [
+    "avx2"
+   ],
+   "ef": [
+    {
+     "ef": 10,
+     "recall": {
+      "median": 0.7065,
+      "min": 0.7065,
+      "max": 0.7066,
+      "n": 3
+     },
+     "qps": {
+      "median": 31997.0,
+      "min": 31767.0,
+      "max": 32105.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 20,
+     "recall": {
+      "median": 0.8345,
+      "min": 0.8345,
+      "max": 0.8346,
+      "n": 3
+     },
+     "qps": {
+      "median": 20807.0,
+      "min": 20749.0,
+      "max": 20862.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 40,
+     "recall": {
+      "median": 0.9208,
+      "min": 0.9208,
+      "max": 0.9208,
+      "n": 3
+     },
+     "qps": {
+      "median": 12444.0,
+      "min": 12244.0,
+      "max": 12459.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 80,
+     "recall": {
+      "median": 0.966,
+      "min": 0.966,
+      "max": 0.966,
+      "n": 3
+     },
+     "qps": {
+      "median": 7004.0,
+      "min": 6969.0,
+      "max": 7011.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 120,
+     "recall": {
+      "median": 0.9784,
+      "min": 0.9783,
+      "max": 0.9784,
+      "n": 3
+     },
+     "qps": {
+      "median": 4911.0,
+      "min": 4897.0,
+      "max": 4921.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 200,
+     "recall": {
+      "median": 0.9854,
+      "min": 0.9853,
+      "max": 0.9854,
+      "n": 3
+     },
+     "qps": {
+      "median": 3125.0,
+      "min": 3025.0,
+      "max": 3134.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 400,
+     "recall": {
+      "median": 0.9883,
+      "min": 0.9883,
+      "max": 0.9884,
+      "n": 3
+     },
+     "qps": {
+      "median": 1672.0,
+      "min": 1666.0,
+      "max": 1678.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 600,
+     "recall": {
+      "median": 0.9887,
+      "min": 0.9887,
+      "max": 0.9887,
+      "n": 3
+     },
+     "qps": {
+      "median": 1164.0,
+      "min": 1153.0,
+      "max": 1164.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 800,
+     "recall": {
+      "median": 0.9888,
+      "min": 0.9888,
+      "max": 0.9888,
+      "n": 3
+     },
+     "qps": {
+      "median": 899.0,
+      "min": 892.0,
+      "max": 901.0,
+      "n": 3
+     }
+    }
+   ]
+  }
+ ],
+ "env": {
+  "sift-128-euclidean-129607": "node: gnode088  \"Ubuntu 22.04.5 LTS\"  kernel 5.15.0-194-generic\ncpu: Intel(R) Xeon(R) CPU E5-2640 v4 @ 2.40GHz, 2 sockets x 10 cores x 2 threads, L3 50 MiB (2 instances)\nsimd: avx2 fma \njob cpus: 0-7,20-27 (SLURM_CPUS_PER_TASK=16)\ngcc: gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0\ncmake: cmake version 3.22.1\npython: /usr/bin/python3 Python 3.10.12\nvecdex commit: cfa1937935569d4d316f964029a05d839facbc52 (last code change: 27bfb0e3dfeed244026b08c868b43e7dd74ad966)\nslurm job: 129607 on gnode088, 16 CPUs\nnode CPUs allocated/idle/other/total: 0/40/0/40; AllocTRES=cpu=16,mem=48000M (includes this job; squeue hides other users' jobs)\ndataset: sift-128-euclidean metric=l2 sha256=dd6f0a6ed6b7ebb8934680f861a33ed01ff33991eaee4fd60914d854a0ca5984\nhnswlib: pip install --target (no binary, no cache) hnswlib==0.8.0, compiled on this node; compile commands:\n  x86_64-linux-gnu-gcc -Wno-unused-result -Wsign-compare -DNDEBUG -g -fwrapv -O2 -Wall -g -fstack-protector-strong -Wformat -Werror=format-security -g -fwrapv -O2 -fPIC -I/tmp/pip-build-env-xr6pnu5n/overlay/local/lib/python3.10/dist-packages/pybind11/include -I/tmp/pip-build-env-xr6pnu5n/overlay/local/lib/python3.10/dist-packages/numpy/_core/include -I./hnswlib/ -I/usr/include/python3.10 -c ./python_bindings/bindings.cpp -o build/temp.linux-x86_64-3.10/./python_bindings/bindings.o -O3 -march=native -fopenmp -DVERSION_INFO=\\\"0.8.0\\\" -std=c++14 -fvisibility=hidden\n  x86_64-linux-gnu-gcc -Wno-unused-result -Wsign-compare -DNDEBUG -g -fwrapv -O2 -Wall -g -fstack-protector-strong -Wformat -Werror=format-security -g -fwrapv -O2 -fPIC -I/usr/include/python3.10 -c /tmp/tmpfnpfz318.cpp -o tmp/tmpfnpfz318.o -fvisibility=hidden\n  x86_64-linux-gnu-gcc -Wno-unused-result -Wsign-compare -DNDEBUG -g -fwrapv -O2 -Wall -g -fstack-protector-strong -Wformat -Werror=format-security -g -fwrapv -O2 -fPIC -I/usr/include/python3.10 -c /tmp/tmpms7jojoh.cpp -o tmp/tmpms7jojoh.o -std=c++14\n  x86_64-linux-gnu-gcc -Wno-unused-result -Wsign-compare -DNDEBUG -g -fwrapv -O2 -Wall -g -fstack-protector-strong -Wformat -Werror=format-security -g -fwrapv -O2 -fPIC -I/usr/include/python3.10 -c /tmp/tmpp7yx4xq8.cpp -o tmp/tmpp7yx4xq8.o -march=native\n  x86_64-linux-gnu-g++ -shared -Wl,-O1 -Wl,-Bsymbolic-functions -Wl,-Bsymbolic-functions -g -fwrapv -O2 build/temp.linux-x86_64-3.10/./python_bindings/bindings.o -L/usr/lib/x86_64-linux-gnu -o build/lib.linux-x86_64-3.10/hnswlib.cpython-310-x86_64-linux-gnu.so -fopenmp -pthread\npython modules: hnswlib /scratch/tathya.vaghasia/vdx-pylib-129607/hnswlib.cpython-310-x86_64-linux-gnu.so numpy 2.2.6 /home2/tathya.vaghasia/.local/lib/python3.10/site-packages/numpy/__init__.py\nat the end, node CPUs allocated/idle/other/total: 36/4/0/40\n",
+  "glove-100-angular-129722": "node: gnode006  \"Ubuntu 22.04.5 LTS\"  kernel 5.15.0-194-generic\ncpu: Intel(R) Xeon(R) CPU E5-2640 v4 @ 2.40GHz, 2 sockets x 10 cores x 2 threads, L3 50 MiB (2 instances)\nsimd: avx2 fma \njob cpus: 16,19,36,39 (SLURM_CPUS_PER_TASK=4)\ngcc: gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0\ncmake: cmake version 3.22.1\npython: /usr/bin/python3 Python 3.10.12\nvecdex commit: cfa1937935569d4d316f964029a05d839facbc52 (last code change: 27bfb0e3dfeed244026b08c868b43e7dd74ad966)\nslurm job: 129722 on gnode006, 4 CPUs\nnode CPUs allocated/idle/other/total: 36/4/0/40; AllocTRES=cpu=40,mem=101864M,gres/gpu=4 (includes this job; squeue hides other users' jobs)\ndataset: glove-100-angular metric=cosine sha256=544af1d5e84e112cd4749571dcfd8ca109818a572f850af75a3a09e093a953c4\nhnswlib: pip install --target (no binary, no cache) hnswlib==0.8.0, compiled on this node; compile commands:\n  x86_64-linux-gnu-gcc -Wno-unused-result -Wsign-compare -DNDEBUG -g -fwrapv -O2 -Wall -g -fstack-protector-strong -Wformat -Werror=format-security -g -fwrapv -O2 -fPIC -I/tmp/pip-build-env-bhabe12i/overlay/local/lib/python3.10/dist-packages/pybind11/include -I/tmp/pip-build-env-bhabe12i/overlay/local/lib/python3.10/dist-packages/numpy/_core/include -I./hnswlib/ -I/usr/include/python3.10 -c ./python_bindings/bindings.cpp -o build/temp.linux-x86_64-3.10/./python_bindings/bindings.o -O3 -march=native -fopenmp -DVERSION_INFO=\\\"0.8.0\\\" -std=c++14 -fvisibility=hidden\n  x86_64-linux-gnu-gcc -Wno-unused-result -Wsign-compare -DNDEBUG -g -fwrapv -O2 -Wall -g -fstack-protector-strong -Wformat -Werror=format-security -g -fwrapv -O2 -fPIC -I/usr/include/python3.10 -c /tmp/tmpdhhxto_m.cpp -o tmp/tmpdhhxto_m.o -std=c++14\n  x86_64-linux-gnu-gcc -Wno-unused-result -Wsign-compare -DNDEBUG -g -fwrapv -O2 -Wall -g -fstack-protector-strong -Wformat -Werror=format-security -g -fwrapv -O2 -fPIC -I/usr/include/python3.10 -c /tmp/tmphmq31qpi.cpp -o tmp/tmphmq31qpi.o -fvisibility=hidden\n  x86_64-linux-gnu-gcc -Wno-unused-result -Wsign-compare -DNDEBUG -g -fwrapv -O2 -Wall -g -fstack-protector-strong -Wformat -Werror=format-security -g -fwrapv -O2 -fPIC -I/usr/include/python3.10 -c /tmp/tmpmfhcra7n.cpp -o tmp/tmpmfhcra7n.o -march=native\n  x86_64-linux-gnu-g++ -shared -Wl,-O1 -Wl,-Bsymbolic-functions -Wl,-Bsymbolic-functions -g -fwrapv -O2 build/temp.linux-x86_64-3.10/./python_bindings/bindings.o -L/usr/lib/x86_64-linux-gnu -o build/lib.linux-x86_64-3.10/hnswlib.cpython-310-x86_64-linux-gnu.so -fopenmp -pthread\npython modules: hnswlib /scratch/tathya.vaghasia/vdx-pylib-129722/hnswlib.cpython-310-x86_64-linux-gnu.so numpy 2.2.6 /home2/tathya.vaghasia/.local/lib/python3.10/site-packages/numpy/__init__.py\nat the end, node CPUs allocated/idle/other/total: 30/10/0/40\n",
+  "glove-100-angular-129723": "node: gnode011  \"Ubuntu 22.04.5 LTS\"  kernel 5.15.0-204-generic\ncpu: Intel(R) Xeon(R) CPU E5-2640 v4 @ 2.40GHz, 2 sockets x 10 cores x 2 threads, L3 50 MiB (2 instances)\nsimd: avx2 fma \njob cpus: 10-17,30-37 (SLURM_CPUS_PER_TASK=16)\ngcc: gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0\ncmake: cmake version 3.22.1\npython: /usr/bin/python3 Python 3.10.12\nvecdex commit: cfa1937935569d4d316f964029a05d839facbc52 (last code change: 27bfb0e3dfeed244026b08c868b43e7dd74ad966)\nslurm job: 129723 on gnode011, 16 CPUs\nnode CPUs allocated/idle/other/total: 20/20/0/40; AllocTRES=cpu=36,mem=68480M,gres/gpu=4 (includes this job; squeue hides other users' jobs)\ndataset: glove-100-angular metric=cosine sha256=544af1d5e84e112cd4749571dcfd8ca109818a572f850af75a3a09e093a953c4\nhnswlib: pip install --target (no binary, no cache) hnswlib==0.8.0, compiled on this node; compile commands:\n  x86_64-linux-gnu-gcc -Wno-unused-result -Wsign-compare -DNDEBUG -g -fwrapv -O2 -Wall -g -fstack-protector-strong -Wformat -Werror=format-security -g -fwrapv -O2 -fPIC -I/tmp/pip-build-env-2ur0_3tr/overlay/local/lib/python3.10/dist-packages/pybind11/include -I/tmp/pip-build-env-2ur0_3tr/overlay/local/lib/python3.10/dist-packages/numpy/_core/include -I./hnswlib/ -I/usr/include/python3.10 -c ./python_bindings/bindings.cpp -o build/temp.linux-x86_64-3.10/./python_bindings/bindings.o -O3 -march=native -fopenmp -DVERSION_INFO=\\\"0.8.0\\\" -std=c++14 -fvisibility=hidden\n  x86_64-linux-gnu-gcc -Wno-unused-result -Wsign-compare -DNDEBUG -g -fwrapv -O2 -Wall -g -fstack-protector-strong -Wformat -Werror=format-security -g -fwrapv -O2 -fPIC -I/usr/include/python3.10 -c /tmp/tmph5_9yua0.cpp -o tmp/tmph5_9yua0.o -march=native\n  x86_64-linux-gnu-gcc -Wno-unused-result -Wsign-compare -DNDEBUG -g -fwrapv -O2 -Wall -g -fstack-protector-strong -Wformat -Werror=format-security -g -fwrapv -O2 -fPIC -I/usr/include/python3.10 -c /tmp/tmpk193sccp.cpp -o tmp/tmpk193sccp.o -std=c++14\n  x86_64-linux-gnu-gcc -Wno-unused-result -Wsign-compare -DNDEBUG -g -fwrapv -O2 -Wall -g -fstack-protector-strong -Wformat -Werror=format-security -g -fwrapv -O2 -fPIC -I/usr/include/python3.10 -c /tmp/tmpkml0got8.cpp -o tmp/tmpkml0got8.o -fvisibility=hidden\n  x86_64-linux-gnu-g++ -shared -Wl,-O1 -Wl,-Bsymbolic-functions -Wl,-Bsymbolic-functions -g -fwrapv -O2 build/temp.linux-x86_64-3.10/./python_bindings/bindings.o -L/usr/lib/x86_64-linux-gnu -o build/lib.linux-x86_64-3.10/hnswlib.cpython-310-x86_64-linux-gnu.so -fopenmp -pthread\npython modules: hnswlib /scratch/tathya.vaghasia/vdx-pylib-129723/hnswlib.cpython-310-x86_64-linux-gnu.so numpy 2.2.6 /home2/tathya.vaghasia/.local/lib/python3.10/site-packages/numpy/__init__.py\nat the end, node CPUs allocated/idle/other/total: 36/4/0/40\n"
+ }
+}

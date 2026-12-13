@@ -1,0 +1,12 @@
+$ /home2/tathya.vaghasia/vecdex/build-ada/vecdex bench --base /scratch/tathya.vaghasia/vecdex-data/sift-128-euclidean/base.fvecs --queries /scratch/tathya.vaghasia/vecdex-data/sift-128-euclidean/query.fvecs --truth /scratch/tathya.vaghasia/vecdex-data/sift-128-euclidean/gt.ivecs --metric l2 --m 16 --ef-construction 200 --k 10 --ef 10,20,40,80,120,200,400,600,800 --threads 16 --quantize int8 --drop-full 1
+vecdex build: 48.69 s, 16 build thread(s), searches on 1 thread, 1000000 vectors x 128 dims, M=16, ef_construction=200, avx2 kernels, max level 5, 618.5 MiB
+int8: vectors 0.0 MiB, codes 122.1 MiB, links 130.2 MiB (full vectors dropped)
+ef=10   recall@10=0.7066 qps=23763
+ef=20   recall@10=0.8348 qps=15372
+ef=40   recall@10=0.9209 qps=9160
+ef=80   recall@10=0.9660 qps=5188
+ef=120  recall@10=0.9784 qps=3663
+ef=200  recall@10=0.9854 qps=2349
+ef=400  recall@10=0.9883 qps=1299
+ef=600  recall@10=0.9887 qps=902
+ef=800  recall@10=0.9888 qps=701

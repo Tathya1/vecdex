@@ -1,0 +1,86 @@
+time	node	cpus_alloc/idle/other/total	alloc_tres
+2026-12-13T23:19:27	gnode011	36/4/0/40	AllocTRES=cpu=36,mem=68480M,gres/gpu=4
+2026-12-13T23:19:27	gnode056	28/12/0/40	AllocTRES=cpu=28,mem=79744M,gres/gpu=1
+2026-12-13T23:19:27	gnode060	36/4/0/40	AllocTRES=cpu=36,mem=92032M,gres/gpu=2
+2026-12-13T23:24:29	gnode011	36/4/0/40	AllocTRES=cpu=36,mem=68480M,gres/gpu=4
+2026-12-13T23:24:29	gnode056	28/12/0/40	AllocTRES=cpu=28,mem=79744M,gres/gpu=1
+2026-12-13T23:24:29	gnode060	36/4/0/40	AllocTRES=cpu=36,mem=92032M,gres/gpu=2
+2026-12-13T23:29:32	gnode011	36/4/0/40	AllocTRES=cpu=36,mem=68480M,gres/gpu=4
+2026-12-13T23:29:32	gnode056	28/12/0/40	AllocTRES=cpu=28,mem=79744M,gres/gpu=1
+2026-12-13T23:29:32	gnode060	36/4/0/40	AllocTRES=cpu=36,mem=92032M,gres/gpu=2
+2026-12-13T23:34:34	gnode011	36/4/0/40	AllocTRES=cpu=36,mem=68480M,gres/gpu=4
+2026-12-13T23:34:34	gnode056	28/12/0/40	AllocTRES=cpu=28,mem=79744M,gres/gpu=1
+2026-12-13T23:34:34	gnode060	36/4/0/40	AllocTRES=cpu=36,mem=92032M,gres/gpu=2
+2026-12-13T23:39:37	gnode011	36/4/0/40	AllocTRES=cpu=36,mem=68480M,gres/gpu=4
+2026-12-13T23:39:37	gnode056	40/0/0/40	AllocTRES=cpu=40,mem=110464M,gres/gpu=2
+2026-12-13T23:39:37	gnode060	36/4/0/40	AllocTRES=cpu=36,mem=92032M,gres/gpu=2
+2026-12-13T23:44:39	gnode011	36/4/0/40	AllocTRES=cpu=36,mem=68480M,gres/gpu=4
+2026-12-13T23:44:39	gnode056	40/0/0/40	AllocTRES=cpu=40,mem=110464M,gres/gpu=2
+2026-12-13T23:44:39	gnode060	36/4/0/40	AllocTRES=cpu=36,mem=92032M,gres/gpu=2
+2026-12-13T23:49:43	gnode011	36/4/0/40	AllocTRES=cpu=36,mem=68480M,gres/gpu=4
+2026-12-13T23:49:43	gnode056	38/2/0/40	AllocTRES=cpu=38,mem=107392M,gres/gpu=2
+2026-12-13T23:49:43	gnode060	34/6/0/40	AllocTRES=cpu=34,mem=88960M,gres/gpu=2
+2026-12-13T23:54:47	gnode011	36/4/0/40	AllocTRES=cpu=36,mem=68480M,gres/gpu=4
+2026-12-13T23:54:47	gnode056	38/2/0/40	AllocTRES=cpu=38,mem=107392M,gres/gpu=2
+2026-12-13T23:54:47	gnode060	38/2/0/40	AllocTRES=cpu=38,mem=95104M,gres/gpu=3
+2026-12-13T23:59:50	gnode011	36/4/0/40	AllocTRES=cpu=36,mem=68480M,gres/gpu=4
+2026-12-13T23:59:50	gnode056	38/2/0/40	AllocTRES=cpu=38,mem=107392M,gres/gpu=2
+2026-12-13T23:59:50	gnode060	38/2/0/40	AllocTRES=cpu=38,mem=95104M,gres/gpu=3
+2026-12-14T00:04:53	gnode011	36/4/0/40	AllocTRES=cpu=36,mem=68480M,gres/gpu=4
+2026-12-14T00:04:53	gnode056	38/2/0/40	AllocTRES=cpu=38,mem=107392M,gres/gpu=2
+2026-12-14T00:04:53	gnode060	38/2/0/40	AllocTRES=cpu=38,mem=95104M,gres/gpu=3
+2026-12-14T00:09:37	gnode006	34/6/0/40	AllocTRES=cpu=34,mem=97480M,gres/gpu=4	job 129606
+2026-12-14T00:09:37	gnode082	40/0/0/40	AllocTRES=cpu=40,mem=95104M,gres/gpu=4	job 129582
+2026-12-14T00:09:37	gnode056	38/2/0/40	AllocTRES=cpu=38,mem=107392M,gres/gpu=2	job 129559
+2026-12-14T00:09:37	gnode011	36/4/0/40	AllocTRES=cpu=36,mem=68480M,gres/gpu=4	job 129558
+2026-12-14T00:14:41	gnode082	30/10/0/40	AllocTRES=cpu=30,mem=84864M,gres/gpu=3	job 129582
+2026-12-14T00:14:41	gnode056	38/2/0/40	AllocTRES=cpu=38,mem=107392M,gres/gpu=2	job 129559
+2026-12-14T00:14:41	gnode011	36/4/0/40	AllocTRES=cpu=36,mem=68480M,gres/gpu=4	job 129558
+2026-12-14T00:19:44	gnode088	16/24/0/40	AllocTRES=cpu=16,mem=48000M	job 129607
+2026-12-14T00:19:44	gnode082	40/0/0/40	AllocTRES=cpu=40,mem=95104M,gres/gpu=4	job 129582
+2026-12-14T00:19:44	gnode056	38/2/0/40	AllocTRES=cpu=38,mem=107392M,gres/gpu=2	job 129559
+2026-12-14T00:24:48	gnode088	16/24/0/40	AllocTRES=cpu=16,mem=48000M	job 129607
+2026-12-14T00:24:48	gnode082	40/0/0/40	AllocTRES=cpu=40,mem=95104M,gres/gpu=4	job 129582
+2026-12-14T00:24:48	gnode056	38/2/0/40	AllocTRES=cpu=38,mem=107392M,gres/gpu=2	job 129559
+2026-12-14T00:29:50	gnode088	16/24/0/40	AllocTRES=cpu=16,mem=48000M	job 129607
+2026-12-14T00:29:50	gnode056	38/2/0/40	AllocTRES=cpu=38,mem=107392M,gres/gpu=2	job 129559
+2026-12-14T00:34:54	gnode088	16/24/0/40	AllocTRES=cpu=16,mem=48000M	job 129607
+2026-12-14T00:34:54	gnode056	38/2/0/40	AllocTRES=cpu=38,mem=107392M,gres/gpu=2	job 129559
+2026-12-14T00:39:57	gnode088	16/24/0/40	AllocTRES=cpu=16,mem=48000M	job 129607
+2026-12-14T00:39:57	gnode056	38/2/0/40	AllocTRES=cpu=38,mem=107392M,gres/gpu=2	job 129559
+2026-12-14T00:45:01	gnode088	16/24/0/40	AllocTRES=cpu=16,mem=48000M	job 129607
+2026-12-14T00:45:01	gnode056	38/2/0/40	AllocTRES=cpu=38,mem=107392M,gres/gpu=2	job 129559
+2026-12-14T00:50:03	gnode006	40/0/0/40	AllocTRES=cpu=40,mem=101864M,gres/gpu=4	job 129722
+2026-12-14T00:50:03	gnode088	18/22/0/40	AllocTRES=cpu=18,mem=50048M	job 129607
+2026-12-14T00:50:03	gnode056	38/2/0/40	AllocTRES=cpu=38,mem=107392M,gres/gpu=2	job 129559
+2026-12-14T00:55:06	gnode006	40/0/0/40	AllocTRES=cpu=40,mem=101864M,gres/gpu=4	job 129722
+2026-12-14T00:55:06	gnode088	36/4/0/40	AllocTRES=cpu=36,mem=88960M,gres/gpu=2	job 129607
+2026-12-14T00:55:07	gnode056	38/2/0/40	AllocTRES=cpu=38,mem=107392M,gres/gpu=2	job 129559
+2026-12-14T01:00:09	gnode006	40/0/0/40	AllocTRES=cpu=40,mem=101864M,gres/gpu=4	job 129722
+2026-12-14T01:00:09	gnode035	40/0/0/40	AllocTRES=cpu=40,mem=120000M,gres/gpu=1	job 129622
+2026-12-14T01:00:09	gnode088	16/24/0/40	AllocTRES=cpu=16,mem=48000M	job 129607
+2026-12-14T01:05:12	gnode006	40/0/0/40	AllocTRES=cpu=40,mem=101864M,gres/gpu=4	job 129722
+2026-12-14T01:05:12	gnode035	40/0/0/40	AllocTRES=cpu=40,mem=120000M,gres/gpu=1	job 129622
+2026-12-14T01:05:12	gnode088	36/4/0/40	AllocTRES=cpu=36,mem=88960M,gres/gpu=2	job 129607
+2026-12-14T01:10:14	gnode006	40/0/0/40	AllocTRES=cpu=40,mem=101864M,gres/gpu=4	job 129722
+2026-12-14T01:10:14	gnode035	40/0/0/40	AllocTRES=cpu=40,mem=120000M,gres/gpu=1	job 129622
+2026-12-14T01:10:14	gnode088	36/4/0/40	AllocTRES=cpu=36,mem=88960M,gres/gpu=2	job 129607
+2026-12-14T01:15:17	gnode006	40/0/0/40	AllocTRES=cpu=40,mem=101864M,gres/gpu=4	job 129722
+2026-12-14T01:15:17	gnode035	40/0/0/40	AllocTRES=cpu=40,mem=120000M,gres/gpu=1	job 129622
+2026-12-14T01:15:17	gnode088	36/4/0/40	AllocTRES=cpu=36,mem=88960M,gres/gpu=2	job 129607
+2026-12-14T01:20:20	gnode006	40/0/0/40	AllocTRES=cpu=40,mem=101864M,gres/gpu=4	job 129722
+2026-12-14T01:20:20	gnode011	36/4/0/40	AllocTRES=cpu=36,mem=68480M,gres/gpu=4	job 129723
+2026-12-14T01:20:20	gnode035	40/0/0/40	AllocTRES=cpu=40,mem=120000M,gres/gpu=1	job 129622
+2026-12-14T01:25:24	gnode006	40/0/0/40	AllocTRES=cpu=40,mem=101864M,gres/gpu=4	job 129722
+2026-12-14T01:25:24	gnode011	36/4/0/40	AllocTRES=cpu=36,mem=68480M,gres/gpu=4	job 129723
+2026-12-14T01:25:24	gnode035	40/0/0/40	AllocTRES=cpu=40,mem=120000M,gres/gpu=1	job 129622
+2026-12-14T01:30:28	gnode006	40/0/0/40	AllocTRES=cpu=40,mem=101864M,gres/gpu=4	job 129722
+2026-12-14T01:30:28	gnode011	36/4/0/40	AllocTRES=cpu=36,mem=68480M,gres/gpu=4	job 129723
+2026-12-14T01:35:30	gnode006	40/0/0/40	AllocTRES=cpu=40,mem=101864M,gres/gpu=4	job 129722
+2026-12-14T01:35:30	gnode011	36/4/0/40	AllocTRES=cpu=36,mem=68480M,gres/gpu=4	job 129723
+2026-12-14T01:40:33	gnode006	40/0/0/40	AllocTRES=cpu=40,mem=101864M,gres/gpu=4	job 129722
+2026-12-14T01:40:33	gnode011	36/4/0/40	AllocTRES=cpu=36,mem=68480M,gres/gpu=4	job 129723
+2026-12-14T01:45:36	gnode006	30/10/0/40	AllocTRES=cpu=30,mem=85480M,gres/gpu=4	job 129722
+2026-12-14T01:50:38	gnode006	30/10/0/40	AllocTRES=cpu=30,mem=85480M,gres/gpu=4	job 129722
+2026-12-14T01:55:41	gnode006	30/10/0/40	AllocTRES=cpu=30,mem=85480M,gres/gpu=4	job 129722
+2026-12-14T02:00:44	gnode006	30/10/0/40	AllocTRES=cpu=30,mem=85480M,gres/gpu=4	job 129722

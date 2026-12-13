@@ -1,0 +1,2097 @@
+{
+ "note": "medians/min/max over repeated runs; see results/raw/*/runs.jsonl for every run",
+ "configs": [
+  {
+   "dataset": "glove-100-angular",
+   "library": "hnswlib",
+   "mode": "float",
+   "build_threads": 1,
+   "search_threads": 1,
+   "sources": [
+    "glove-100-angular-129559"
+   ],
+   "reps": 3,
+   "build_s": {
+    "median": 646.05,
+    "min": 626.31,
+    "max": 653.42,
+    "n": 3
+   },
+   "peak_rss_mib": {
+    "median": 1217.00390625,
+    "min": 1216.96875,
+    "max": 1217.10546875,
+    "n": 3
+   },
+   "hnswlib_index_file_mib": {
+    "median": 619.1,
+    "min": 619.1,
+    "max": 619.1,
+    "n": 3
+   },
+   "ef": [
+    {
+     "ef": 10,
+     "recall": {
+      "median": 0.4732,
+      "min": 0.4732,
+      "max": 0.4732,
+      "n": 3
+     },
+     "qps": {
+      "median": 21851.0,
+      "min": 20407.0,
+      "max": 23122.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 20,
+     "recall": {
+      "median": 0.599,
+      "min": 0.599,
+      "max": 0.599,
+      "n": 3
+     },
+     "qps": {
+      "median": 12020.0,
+      "min": 12006.0,
+      "max": 14660.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 40,
+     "recall": {
+      "median": 0.7052,
+      "min": 0.7052,
+      "max": 0.7052,
+      "n": 3
+     },
+     "qps": {
+      "median": 8681.0,
+      "min": 7606.0,
+      "max": 8830.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 80,
+     "recall": {
+      "median": 0.7884,
+      "min": 0.7884,
+      "max": 0.7884,
+      "n": 3
+     },
+     "qps": {
+      "median": 4997.0,
+      "min": 4405.0,
+      "max": 5116.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 120,
+     "recall": {
+      "median": 0.8275,
+      "min": 0.8275,
+      "max": 0.8275,
+      "n": 3
+     },
+     "qps": {
+      "median": 3413.0,
+      "min": 3316.0,
+      "max": 3628.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 200,
+     "recall": {
+      "median": 0.8672,
+      "min": 0.8672,
+      "max": 0.8672,
+      "n": 3
+     },
+     "qps": {
+      "median": 2206.0,
+      "min": 2111.0,
+      "max": 2325.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 400,
+     "recall": {
+      "median": 0.9121,
+      "min": 0.9121,
+      "max": 0.9121,
+      "n": 3
+     },
+     "qps": {
+      "median": 1202.0,
+      "min": 1154.0,
+      "max": 1240.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 600,
+     "recall": {
+      "median": 0.933,
+      "min": 0.933,
+      "max": 0.933,
+      "n": 3
+     },
+     "qps": {
+      "median": 805.0,
+      "min": 753.0,
+      "max": 856.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 800,
+     "recall": {
+      "median": 0.946,
+      "min": 0.946,
+      "max": 0.946,
+      "n": 3
+     },
+     "qps": {
+      "median": 612.0,
+      "min": 573.0,
+      "max": 650.0,
+      "n": 3
+     }
+    }
+   ]
+  },
+  {
+   "dataset": "glove-100-angular",
+   "library": "hnswlib",
+   "mode": "float",
+   "build_threads": 16,
+   "search_threads": 1,
+   "sources": [
+    "glove-100-angular-129559"
+   ],
+   "reps": 3,
+   "build_s": {
+    "median": 90.23,
+    "min": 88.55,
+    "max": 93.29,
+    "n": 3
+   },
+   "peak_rss_mib": {
+    "median": 1252.734375,
+    "min": 1252.6953125,
+    "max": 1252.8671875,
+    "n": 3
+   },
+   "hnswlib_index_file_mib": {
+    "median": 619.1,
+    "min": 619.1,
+    "max": 619.1,
+    "n": 3
+   },
+   "ef": [
+    {
+     "ef": 10,
+     "recall": {
+      "median": 0.4726,
+      "min": 0.4658,
+      "max": 0.4735,
+      "n": 3
+     },
+     "qps": {
+      "median": 16516.0,
+      "min": 15734.0,
+      "max": 17002.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 20,
+     "recall": {
+      "median": 0.5952,
+      "min": 0.5924,
+      "max": 0.5968,
+      "n": 3
+     },
+     "qps": {
+      "median": 10311.0,
+      "min": 10276.0,
+      "max": 10602.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 40,
+     "recall": {
+      "median": 0.7037,
+      "min": 0.6973,
+      "max": 0.7045,
+      "n": 3
+     },
+     "qps": {
+      "median": 5581.0,
+      "min": 5541.0,
+      "max": 5946.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 80,
+     "recall": {
+      "median": 0.7871,
+      "min": 0.7842,
+      "max": 0.7881,
+      "n": 3
+     },
+     "qps": {
+      "median": 3501.0,
+      "min": 3479.0,
+      "max": 3886.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 120,
+     "recall": {
+      "median": 0.8257,
+      "min": 0.8236,
+      "max": 0.827,
+      "n": 3
+     },
+     "qps": {
+      "median": 2656.0,
+      "min": 2558.0,
+      "max": 2922.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 200,
+     "recall": {
+      "median": 0.866,
+      "min": 0.8656,
+      "max": 0.8674,
+      "n": 3
+     },
+     "qps": {
+      "median": 1925.0,
+      "min": 1856.0,
+      "max": 1934.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 400,
+     "recall": {
+      "median": 0.9115,
+      "min": 0.9112,
+      "max": 0.9124,
+      "n": 3
+     },
+     "qps": {
+      "median": 1103.0,
+      "min": 1100.0,
+      "max": 1135.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 600,
+     "recall": {
+      "median": 0.9329,
+      "min": 0.9325,
+      "max": 0.9331,
+      "n": 3
+     },
+     "qps": {
+      "median": 761.0,
+      "min": 756.0,
+      "max": 801.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 800,
+     "recall": {
+      "median": 0.9458,
+      "min": 0.9455,
+      "max": 0.9461,
+      "n": 3
+     },
+     "qps": {
+      "median": 597.0,
+      "min": 585.0,
+      "max": 612.0,
+      "n": 3
+     }
+    }
+   ]
+  },
+  {
+   "dataset": "glove-100-angular",
+   "library": "vecdex",
+   "mode": "float",
+   "build_threads": 1,
+   "search_threads": 1,
+   "sources": [
+    "glove-100-angular-129559"
+   ],
+   "reps": 3,
+   "build_s": {
+    "median": 634.41,
+    "min": 614.61,
+    "max": 659.87,
+    "n": 3
+   },
+   "peak_rss_mib": {
+    "median": 1110.7734375,
+    "min": 1110.66796875,
+    "max": 1110.91796875,
+    "n": 3
+   },
+   "vecdex_index_mib": {
+    "median": 605.6,
+    "min": 605.6,
+    "max": 605.6,
+    "n": 3
+   },
+   "kernels": [
+    "avx2"
+   ],
+   "ef": [
+    {
+     "ef": 10,
+     "recall": {
+      "median": 0.469,
+      "min": 0.469,
+      "max": 0.469,
+      "n": 3
+     },
+     "qps": {
+      "median": 20131.0,
+      "min": 18280.0,
+      "max": 21123.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 20,
+     "recall": {
+      "median": 0.5922,
+      "min": 0.5922,
+      "max": 0.5922,
+      "n": 3
+     },
+     "qps": {
+      "median": 12358.0,
+      "min": 11568.0,
+      "max": 13131.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 40,
+     "recall": {
+      "median": 0.7018,
+      "min": 0.7018,
+      "max": 0.7018,
+      "n": 3
+     },
+     "qps": {
+      "median": 6981.0,
+      "min": 6794.0,
+      "max": 7759.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 80,
+     "recall": {
+      "median": 0.7865,
+      "min": 0.7865,
+      "max": 0.7865,
+      "n": 3
+     },
+     "qps": {
+      "median": 3999.0,
+      "min": 3959.0,
+      "max": 4376.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 120,
+     "recall": {
+      "median": 0.8249,
+      "min": 0.8249,
+      "max": 0.8249,
+      "n": 3
+     },
+     "qps": {
+      "median": 2870.0,
+      "min": 2729.0,
+      "max": 3112.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 200,
+     "recall": {
+      "median": 0.8665,
+      "min": 0.8665,
+      "max": 0.8665,
+      "n": 3
+     },
+     "qps": {
+      "median": 1914.0,
+      "min": 1820.0,
+      "max": 2043.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 400,
+     "recall": {
+      "median": 0.9119,
+      "min": 0.9119,
+      "max": 0.9119,
+      "n": 3
+     },
+     "qps": {
+      "median": 1016.0,
+      "min": 960.0,
+      "max": 1049.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 600,
+     "recall": {
+      "median": 0.9331,
+      "min": 0.9331,
+      "max": 0.9331,
+      "n": 3
+     },
+     "qps": {
+      "median": 726.0,
+      "min": 683.0,
+      "max": 771.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 800,
+     "recall": {
+      "median": 0.9462,
+      "min": 0.9462,
+      "max": 0.9462,
+      "n": 3
+     },
+     "qps": {
+      "median": 552.0,
+      "min": 540.0,
+      "max": 553.0,
+      "n": 3
+     }
+    }
+   ]
+  },
+  {
+   "dataset": "glove-100-angular",
+   "library": "vecdex",
+   "mode": "float",
+   "build_threads": 16,
+   "search_threads": 1,
+   "sources": [
+    "glove-100-angular-129559"
+   ],
+   "reps": 3,
+   "build_s": {
+    "median": 91.81,
+    "min": 87.01,
+    "max": 94.13,
+    "n": 3
+   },
+   "peak_rss_mib": {
+    "median": 1173.83984375,
+    "min": 1173.69140625,
+    "max": 1173.93359375,
+    "n": 3
+   },
+   "vecdex_index_mib": {
+    "median": 605.6,
+    "min": 605.6,
+    "max": 605.6,
+    "n": 3
+   },
+   "kernels": [
+    "avx2"
+   ],
+   "ef": [
+    {
+     "ef": 10,
+     "recall": {
+      "median": 0.468,
+      "min": 0.4673,
+      "max": 0.4683,
+      "n": 3
+     },
+     "qps": {
+      "median": 17303.0,
+      "min": 12912.0,
+      "max": 17672.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 20,
+     "recall": {
+      "median": 0.5916,
+      "min": 0.5911,
+      "max": 0.5918,
+      "n": 3
+     },
+     "qps": {
+      "median": 10619.0,
+      "min": 8448.0,
+      "max": 10854.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 40,
+     "recall": {
+      "median": 0.7001,
+      "min": 0.6999,
+      "max": 0.7002,
+      "n": 3
+     },
+     "qps": {
+      "median": 6141.0,
+      "min": 5186.0,
+      "max": 6344.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 80,
+     "recall": {
+      "median": 0.7855,
+      "min": 0.7853,
+      "max": 0.7857,
+      "n": 3
+     },
+     "qps": {
+      "median": 3464.0,
+      "min": 3076.0,
+      "max": 3596.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 120,
+     "recall": {
+      "median": 0.8241,
+      "min": 0.824,
+      "max": 0.8242,
+      "n": 3
+     },
+     "qps": {
+      "median": 2486.0,
+      "min": 2089.0,
+      "max": 2598.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 200,
+     "recall": {
+      "median": 0.8665,
+      "min": 0.866,
+      "max": 0.8665,
+      "n": 3
+     },
+     "qps": {
+      "median": 1546.0,
+      "min": 1441.0,
+      "max": 1672.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 400,
+     "recall": {
+      "median": 0.9117,
+      "min": 0.9113,
+      "max": 0.9118,
+      "n": 3
+     },
+     "qps": {
+      "median": 832.0,
+      "min": 735.0,
+      "max": 887.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 600,
+     "recall": {
+      "median": 0.933,
+      "min": 0.9329,
+      "max": 0.9332,
+      "n": 3
+     },
+     "qps": {
+      "median": 617.0,
+      "min": 583.0,
+      "max": 618.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 800,
+     "recall": {
+      "median": 0.9459,
+      "min": 0.9457,
+      "max": 0.9461,
+      "n": 3
+     },
+     "qps": {
+      "median": 465.0,
+      "min": 358.0,
+      "max": 478.0,
+      "n": 3
+     }
+    }
+   ]
+  },
+  {
+   "dataset": "glove-100-angular",
+   "library": "vecdex",
+   "mode": "int8+rerank",
+   "build_threads": 16,
+   "search_threads": 1,
+   "sources": [
+    "glove-100-angular-129559"
+   ],
+   "reps": 3,
+   "build_s": {
+    "median": 92.0,
+    "min": 87.57,
+    "max": 93.69,
+    "n": 3
+   },
+   "peak_rss_mib": {
+    "median": 1670.53125,
+    "min": 1670.5,
+    "max": 1670.69140625,
+    "n": 3
+   },
+   "vecdex_index_mib": {
+    "median": 605.6,
+    "min": 605.6,
+    "max": 605.6,
+    "n": 3
+   },
+   "int8_vectors_mib": {
+    "median": 451.5,
+    "min": 451.5,
+    "max": 451.5,
+    "n": 3
+   },
+   "int8_codes_mib": {
+    "median": 112.9,
+    "min": 112.9,
+    "max": 112.9,
+    "n": 3
+   },
+   "int8_links_mib": {
+    "median": 154.1,
+    "min": 154.1,
+    "max": 154.1,
+    "n": 3
+   },
+   "kernels": [
+    "avx2"
+   ],
+   "ef": [
+    {
+     "ef": 10,
+     "recall": {
+      "median": 0.4669,
+      "min": 0.4664,
+      "max": 0.4671,
+      "n": 3
+     },
+     "qps": {
+      "median": 16282.0,
+      "min": 14043.0,
+      "max": 16633.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 20,
+     "recall": {
+      "median": 0.5925,
+      "min": 0.5924,
+      "max": 0.5925,
+      "n": 3
+     },
+     "qps": {
+      "median": 10329.0,
+      "min": 8799.0,
+      "max": 10720.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 40,
+     "recall": {
+      "median": 0.701,
+      "min": 0.7008,
+      "max": 0.701,
+      "n": 3
+     },
+     "qps": {
+      "median": 5973.0,
+      "min": 5242.0,
+      "max": 6073.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 80,
+     "recall": {
+      "median": 0.7863,
+      "min": 0.7859,
+      "max": 0.7864,
+      "n": 3
+     },
+     "qps": {
+      "median": 3045.0,
+      "min": 2921.0,
+      "max": 3623.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 120,
+     "recall": {
+      "median": 0.8247,
+      "min": 0.8247,
+      "max": 0.8254,
+      "n": 3
+     },
+     "qps": {
+      "median": 2226.0,
+      "min": 1912.0,
+      "max": 2540.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 200,
+     "recall": {
+      "median": 0.8664,
+      "min": 0.8663,
+      "max": 0.8667,
+      "n": 3
+     },
+     "qps": {
+      "median": 1384.0,
+      "min": 1280.0,
+      "max": 1664.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 400,
+     "recall": {
+      "median": 0.9116,
+      "min": 0.9116,
+      "max": 0.912,
+      "n": 3
+     },
+     "qps": {
+      "median": 804.0,
+      "min": 715.0,
+      "max": 893.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 600,
+     "recall": {
+      "median": 0.9329,
+      "min": 0.9327,
+      "max": 0.933,
+      "n": 3
+     },
+     "qps": {
+      "median": 558.0,
+      "min": 524.0,
+      "max": 618.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 800,
+     "recall": {
+      "median": 0.946,
+      "min": 0.946,
+      "max": 0.9461,
+      "n": 3
+     },
+     "qps": {
+      "median": 452.0,
+      "min": 371.0,
+      "max": 471.0,
+      "n": 3
+     }
+    }
+   ]
+  },
+  {
+   "dataset": "glove-100-angular",
+   "library": "vecdex",
+   "mode": "int8-only",
+   "build_threads": 16,
+   "search_threads": 1,
+   "sources": [
+    "glove-100-angular-129559"
+   ],
+   "reps": 3,
+   "build_s": {
+    "median": 88.69,
+    "min": 86.27,
+    "max": 90.38,
+    "n": 3
+   },
+   "peak_rss_mib": {
+    "median": 1670.78125,
+    "min": 1670.53125,
+    "max": 1670.7890625,
+    "n": 3
+   },
+   "vecdex_index_mib": {
+    "median": 605.6,
+    "min": 605.6,
+    "max": 605.6,
+    "n": 3
+   },
+   "int8_vectors_mib": {
+    "median": 0.0,
+    "min": 0.0,
+    "max": 0.0,
+    "n": 3
+   },
+   "int8_codes_mib": {
+    "median": 112.9,
+    "min": 112.9,
+    "max": 112.9,
+    "n": 3
+   },
+   "int8_links_mib": {
+    "median": 154.1,
+    "min": 154.1,
+    "max": 154.1,
+    "n": 3
+   },
+   "kernels": [
+    "avx2"
+   ],
+   "ef": [
+    {
+     "ef": 10,
+     "recall": {
+      "median": 0.4664,
+      "min": 0.4662,
+      "max": 0.4673,
+      "n": 3
+     },
+     "qps": {
+      "median": 16715.0,
+      "min": 16551.0,
+      "max": 18164.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 20,
+     "recall": {
+      "median": 0.5883,
+      "min": 0.5881,
+      "max": 0.589,
+      "n": 3
+     },
+     "qps": {
+      "median": 10841.0,
+      "min": 9401.0,
+      "max": 11189.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 40,
+     "recall": {
+      "median": 0.6942,
+      "min": 0.6942,
+      "max": 0.6949,
+      "n": 3
+     },
+     "qps": {
+      "median": 6371.0,
+      "min": 6226.0,
+      "max": 6702.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 80,
+     "recall": {
+      "median": 0.777,
+      "min": 0.7763,
+      "max": 0.7771,
+      "n": 3
+     },
+     "qps": {
+      "median": 3507.0,
+      "min": 2987.0,
+      "max": 3583.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 120,
+     "recall": {
+      "median": 0.814,
+      "min": 0.8138,
+      "max": 0.8143,
+      "n": 3
+     },
+     "qps": {
+      "median": 2517.0,
+      "min": 2335.0,
+      "max": 2521.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 200,
+     "recall": {
+      "median": 0.8542,
+      "min": 0.8541,
+      "max": 0.8543,
+      "n": 3
+     },
+     "qps": {
+      "median": 1617.0,
+      "min": 1608.0,
+      "max": 1632.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 400,
+     "recall": {
+      "median": 0.897,
+      "min": 0.8965,
+      "max": 0.8971,
+      "n": 3
+     },
+     "qps": {
+      "median": 890.0,
+      "min": 869.0,
+      "max": 907.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 600,
+     "recall": {
+      "median": 0.917,
+      "min": 0.9168,
+      "max": 0.9171,
+      "n": 3
+     },
+     "qps": {
+      "median": 610.0,
+      "min": 594.0,
+      "max": 646.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 800,
+     "recall": {
+      "median": 0.9293,
+      "min": 0.929,
+      "max": 0.9293,
+      "n": 3
+     },
+     "qps": {
+      "median": 479.0,
+      "min": 451.0,
+      "max": 490.0,
+      "n": 3
+     }
+    }
+   ]
+  },
+  {
+   "dataset": "sift-128-euclidean",
+   "library": "hnswlib",
+   "mode": "float",
+   "build_threads": 1,
+   "search_threads": 1,
+   "sources": [
+    "sift-128-euclidean-129558"
+   ],
+   "reps": 3,
+   "build_s": {
+    "median": 405.53,
+    "min": 405.25,
+    "max": 405.77,
+    "n": 3
+   },
+   "peak_rss_mib": {
+    "median": 1251.08203125,
+    "min": 1250.875,
+    "max": 1251.16015625,
+    "n": 3
+   },
+   "hnswlib_index_file_mib": {
+    "median": 629.9,
+    "min": 629.9,
+    "max": 629.9,
+    "n": 3
+   },
+   "ef": [
+    {
+     "ef": 10,
+     "recall": {
+      "median": 0.7072,
+      "min": 0.7072,
+      "max": 0.7072,
+      "n": 3
+     },
+     "qps": {
+      "median": 24580.0,
+      "min": 23140.0,
+      "max": 25222.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 20,
+     "recall": {
+      "median": 0.8382,
+      "min": 0.8382,
+      "max": 0.8382,
+      "n": 3
+     },
+     "qps": {
+      "median": 16088.0,
+      "min": 15631.0,
+      "max": 16479.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 40,
+     "recall": {
+      "median": 0.9266,
+      "min": 0.9266,
+      "max": 0.9266,
+      "n": 3
+     },
+     "qps": {
+      "median": 9731.0,
+      "min": 9547.0,
+      "max": 9951.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 80,
+     "recall": {
+      "median": 0.9746,
+      "min": 0.9746,
+      "max": 0.9746,
+      "n": 3
+     },
+     "qps": {
+      "median": 5527.0,
+      "min": 5436.0,
+      "max": 5633.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 120,
+     "recall": {
+      "median": 0.988,
+      "min": 0.988,
+      "max": 0.988,
+      "n": 3
+     },
+     "qps": {
+      "median": 3881.0,
+      "min": 3843.0,
+      "max": 3931.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 200,
+     "recall": {
+      "median": 0.9955,
+      "min": 0.9955,
+      "max": 0.9955,
+      "n": 3
+     },
+     "qps": {
+      "median": 2474.0,
+      "min": 2458.0,
+      "max": 2475.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 400,
+     "recall": {
+      "median": 0.9987,
+      "min": 0.9987,
+      "max": 0.9987,
+      "n": 3
+     },
+     "qps": {
+      "median": 1335.0,
+      "min": 1329.0,
+      "max": 1355.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 600,
+     "recall": {
+      "median": 0.9991,
+      "min": 0.9991,
+      "max": 0.9991,
+      "n": 3
+     },
+     "qps": {
+      "median": 947.0,
+      "min": 932.0,
+      "max": 955.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 800,
+     "recall": {
+      "median": 0.9992,
+      "min": 0.9992,
+      "max": 0.9992,
+      "n": 3
+     },
+     "qps": {
+      "median": 727.0,
+      "min": 722.0,
+      "max": 735.0,
+      "n": 3
+     }
+    }
+   ]
+  },
+  {
+   "dataset": "sift-128-euclidean",
+   "library": "hnswlib",
+   "mode": "float",
+   "build_threads": 16,
+   "search_threads": 1,
+   "sources": [
+    "sift-128-euclidean-129558"
+   ],
+   "reps": 3,
+   "build_s": {
+    "median": 55.18,
+    "min": 55.18,
+    "max": 55.32,
+    "n": 3
+   },
+   "peak_rss_mib": {
+    "median": 1282.109375,
+    "min": 1281.84375,
+    "max": 1282.1796875,
+    "n": 3
+   },
+   "hnswlib_index_file_mib": {
+    "median": 629.9,
+    "min": 629.9,
+    "max": 629.9,
+    "n": 3
+   },
+   "ef": [
+    {
+     "ef": 10,
+     "recall": {
+      "median": 0.7088,
+      "min": 0.7065,
+      "max": 0.7096,
+      "n": 3
+     },
+     "qps": {
+      "median": 24482.0,
+      "min": 23572.0,
+      "max": 24590.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 20,
+     "recall": {
+      "median": 0.8385,
+      "min": 0.8377,
+      "max": 0.8386,
+      "n": 3
+     },
+     "qps": {
+      "median": 16150.0,
+      "min": 15830.0,
+      "max": 16354.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 40,
+     "recall": {
+      "median": 0.9272,
+      "min": 0.9263,
+      "max": 0.9273,
+      "n": 3
+     },
+     "qps": {
+      "median": 9687.0,
+      "min": 9665.0,
+      "max": 9992.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 80,
+     "recall": {
+      "median": 0.9744,
+      "min": 0.9741,
+      "max": 0.9747,
+      "n": 3
+     },
+     "qps": {
+      "median": 5302.0,
+      "min": 5296.0,
+      "max": 5411.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 120,
+     "recall": {
+      "median": 0.9877,
+      "min": 0.9877,
+      "max": 0.9879,
+      "n": 3
+     },
+     "qps": {
+      "median": 3719.0,
+      "min": 3690.0,
+      "max": 3823.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 200,
+     "recall": {
+      "median": 0.9955,
+      "min": 0.9955,
+      "max": 0.9957,
+      "n": 3
+     },
+     "qps": {
+      "median": 2434.0,
+      "min": 2434.0,
+      "max": 2488.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 400,
+     "recall": {
+      "median": 0.9986,
+      "min": 0.9986,
+      "max": 0.9987,
+      "n": 3
+     },
+     "qps": {
+      "median": 1316.0,
+      "min": 1309.0,
+      "max": 1329.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 600,
+     "recall": {
+      "median": 0.9991,
+      "min": 0.999,
+      "max": 0.9992,
+      "n": 3
+     },
+     "qps": {
+      "median": 927.0,
+      "min": 925.0,
+      "max": 939.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 800,
+     "recall": {
+      "median": 0.9992,
+      "min": 0.9991,
+      "max": 0.9993,
+      "n": 3
+     },
+     "qps": {
+      "median": 717.0,
+      "min": 717.0,
+      "max": 732.0,
+      "n": 3
+     }
+    }
+   ]
+  },
+  {
+   "dataset": "sift-128-euclidean",
+   "library": "vecdex",
+   "mode": "float",
+   "build_threads": 1,
+   "search_threads": 1,
+   "sources": [
+    "sift-128-euclidean-129558"
+   ],
+   "reps": 3,
+   "build_s": {
+    "median": 356.44,
+    "min": 354.47,
+    "max": 360.74,
+    "n": 3
+   },
+   "peak_rss_mib": {
+    "median": 1154.8203125,
+    "min": 1154.71875,
+    "max": 1154.9765625,
+    "n": 3
+   },
+   "vecdex_index_mib": {
+    "median": 618.5,
+    "min": 618.5,
+    "max": 618.5,
+    "n": 3
+   },
+   "kernels": [
+    "avx2"
+   ],
+   "ef": [
+    {
+     "ef": 10,
+     "recall": {
+      "median": 0.7089,
+      "min": 0.7089,
+      "max": 0.7089,
+      "n": 3
+     },
+     "qps": {
+      "median": 27017.0,
+      "min": 26456.0,
+      "max": 27127.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 20,
+     "recall": {
+      "median": 0.8379,
+      "min": 0.8379,
+      "max": 0.8379,
+      "n": 3
+     },
+     "qps": {
+      "median": 16834.0,
+      "min": 16694.0,
+      "max": 17031.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 40,
+     "recall": {
+      "median": 0.927,
+      "min": 0.927,
+      "max": 0.927,
+      "n": 3
+     },
+     "qps": {
+      "median": 9954.0,
+      "min": 9897.0,
+      "max": 10003.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 80,
+     "recall": {
+      "median": 0.9747,
+      "min": 0.9747,
+      "max": 0.9747,
+      "n": 3
+     },
+     "qps": {
+      "median": 5582.0,
+      "min": 5536.0,
+      "max": 5656.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 120,
+     "recall": {
+      "median": 0.9878,
+      "min": 0.9878,
+      "max": 0.9878,
+      "n": 3
+     },
+     "qps": {
+      "median": 3961.0,
+      "min": 3907.0,
+      "max": 3982.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 200,
+     "recall": {
+      "median": 0.9956,
+      "min": 0.9956,
+      "max": 0.9956,
+      "n": 3
+     },
+     "qps": {
+      "median": 2531.0,
+      "min": 2490.0,
+      "max": 2536.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 400,
+     "recall": {
+      "median": 0.9987,
+      "min": 0.9987,
+      "max": 0.9987,
+      "n": 3
+     },
+     "qps": {
+      "median": 1361.0,
+      "min": 1333.0,
+      "max": 1382.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 600,
+     "recall": {
+      "median": 0.9992,
+      "min": 0.9992,
+      "max": 0.9992,
+      "n": 3
+     },
+     "qps": {
+      "median": 958.0,
+      "min": 941.0,
+      "max": 985.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 800,
+     "recall": {
+      "median": 0.9993,
+      "min": 0.9993,
+      "max": 0.9993,
+      "n": 3
+     },
+     "qps": {
+      "median": 730.0,
+      "min": 729.0,
+      "max": 737.0,
+      "n": 3
+     }
+    }
+   ]
+  },
+  {
+   "dataset": "sift-128-euclidean",
+   "library": "vecdex",
+   "mode": "float",
+   "build_threads": 16,
+   "search_threads": 1,
+   "sources": [
+    "sift-128-euclidean-129558"
+   ],
+   "reps": 3,
+   "build_s": {
+    "median": 48.91,
+    "min": 48.79,
+    "max": 48.95,
+    "n": 3
+   },
+   "peak_rss_mib": {
+    "median": 1208.4765625,
+    "min": 1208.28515625,
+    "max": 1208.51953125,
+    "n": 3
+   },
+   "vecdex_index_mib": {
+    "median": 618.5,
+    "min": 618.5,
+    "max": 618.5,
+    "n": 3
+   },
+   "kernels": [
+    "avx2"
+   ],
+   "ef": [
+    {
+     "ef": 10,
+     "recall": {
+      "median": 0.7083,
+      "min": 0.7083,
+      "max": 0.7085,
+      "n": 3
+     },
+     "qps": {
+      "median": 26616.0,
+      "min": 26309.0,
+      "max": 27100.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 20,
+     "recall": {
+      "median": 0.8372,
+      "min": 0.8369,
+      "max": 0.8373,
+      "n": 3
+     },
+     "qps": {
+      "median": 17035.0,
+      "min": 16781.0,
+      "max": 17554.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 40,
+     "recall": {
+      "median": 0.9264,
+      "min": 0.9263,
+      "max": 0.9264,
+      "n": 3
+     },
+     "qps": {
+      "median": 10142.0,
+      "min": 10049.0,
+      "max": 10387.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 80,
+     "recall": {
+      "median": 0.9745,
+      "min": 0.9744,
+      "max": 0.9745,
+      "n": 3
+     },
+     "qps": {
+      "median": 5707.0,
+      "min": 5538.0,
+      "max": 5822.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 120,
+     "recall": {
+      "median": 0.9877,
+      "min": 0.9876,
+      "max": 0.9877,
+      "n": 3
+     },
+     "qps": {
+      "median": 4004.0,
+      "min": 3857.0,
+      "max": 4018.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 200,
+     "recall": {
+      "median": 0.9954,
+      "min": 0.9954,
+      "max": 0.9954,
+      "n": 3
+     },
+     "qps": {
+      "median": 2504.0,
+      "min": 2458.0,
+      "max": 2517.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 400,
+     "recall": {
+      "median": 0.9987,
+      "min": 0.9987,
+      "max": 0.9987,
+      "n": 3
+     },
+     "qps": {
+      "median": 1346.0,
+      "min": 1337.0,
+      "max": 1386.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 600,
+     "recall": {
+      "median": 0.9991,
+      "min": 0.9991,
+      "max": 0.9991,
+      "n": 3
+     },
+     "qps": {
+      "median": 936.0,
+      "min": 936.0,
+      "max": 939.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 800,
+     "recall": {
+      "median": 0.9992,
+      "min": 0.9992,
+      "max": 0.9992,
+      "n": 3
+     },
+     "qps": {
+      "median": 741.0,
+      "min": 741.0,
+      "max": 743.0,
+      "n": 3
+     }
+    }
+   ]
+  },
+  {
+   "dataset": "sift-128-euclidean",
+   "library": "vecdex",
+   "mode": "int8+rerank",
+   "build_threads": 16,
+   "search_threads": 1,
+   "sources": [
+    "sift-128-euclidean-129558"
+   ],
+   "reps": 3,
+   "build_s": {
+    "median": 48.78,
+    "min": 48.7,
+    "max": 48.83,
+    "n": 3
+   },
+   "peak_rss_mib": {
+    "median": 1761.69921875,
+    "min": 1761.58984375,
+    "max": 1761.86328125,
+    "n": 3
+   },
+   "vecdex_index_mib": {
+    "median": 618.5,
+    "min": 618.5,
+    "max": 618.5,
+    "n": 3
+   },
+   "int8_vectors_mib": {
+    "median": 488.3,
+    "min": 488.3,
+    "max": 488.3,
+    "n": 3
+   },
+   "int8_codes_mib": {
+    "median": 122.1,
+    "min": 122.1,
+    "max": 122.1,
+    "n": 3
+   },
+   "int8_links_mib": {
+    "median": 130.2,
+    "min": 130.2,
+    "max": 130.2,
+    "n": 3
+   },
+   "kernels": [
+    "avx2"
+   ],
+   "ef": [
+    {
+     "ef": 10,
+     "recall": {
+      "median": 0.7065,
+      "min": 0.7064,
+      "max": 0.7066,
+      "n": 3
+     },
+     "qps": {
+      "median": 22687.0,
+      "min": 22616.0,
+      "max": 23158.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 20,
+     "recall": {
+      "median": 0.8376,
+      "min": 0.8376,
+      "max": 0.8376,
+      "n": 3
+     },
+     "qps": {
+      "median": 14587.0,
+      "min": 14496.0,
+      "max": 14799.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 40,
+     "recall": {
+      "median": 0.9265,
+      "min": 0.9265,
+      "max": 0.9266,
+      "n": 3
+     },
+     "qps": {
+      "median": 8736.0,
+      "min": 8679.0,
+      "max": 8767.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 80,
+     "recall": {
+      "median": 0.9743,
+      "min": 0.9743,
+      "max": 0.9743,
+      "n": 3
+     },
+     "qps": {
+      "median": 4853.0,
+      "min": 4851.0,
+      "max": 4933.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 120,
+     "recall": {
+      "median": 0.9877,
+      "min": 0.9876,
+      "max": 0.9877,
+      "n": 3
+     },
+     "qps": {
+      "median": 3404.0,
+      "min": 3385.0,
+      "max": 3499.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 200,
+     "recall": {
+      "median": 0.9953,
+      "min": 0.9953,
+      "max": 0.9953,
+      "n": 3
+     },
+     "qps": {
+      "median": 2226.0,
+      "min": 2161.0,
+      "max": 2244.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 400,
+     "recall": {
+      "median": 0.9987,
+      "min": 0.9987,
+      "max": 0.9987,
+      "n": 3
+     },
+     "qps": {
+      "median": 1177.0,
+      "min": 1176.0,
+      "max": 1182.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 600,
+     "recall": {
+      "median": 0.9991,
+      "min": 0.9991,
+      "max": 0.9991,
+      "n": 3
+     },
+     "qps": {
+      "median": 824.0,
+      "min": 821.0,
+      "max": 834.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 800,
+     "recall": {
+      "median": 0.9992,
+      "min": 0.9992,
+      "max": 0.9992,
+      "n": 3
+     },
+     "qps": {
+      "median": 652.0,
+      "min": 651.0,
+      "max": 655.0,
+      "n": 3
+     }
+    }
+   ]
+  },
+  {
+   "dataset": "sift-128-euclidean",
+   "library": "vecdex",
+   "mode": "int8-only",
+   "build_threads": 16,
+   "search_threads": 1,
+   "sources": [
+    "sift-128-euclidean-129558"
+   ],
+   "reps": 3,
+   "build_s": {
+    "median": 48.71,
+    "min": 48.69,
+    "max": 48.92,
+    "n": 3
+   },
+   "peak_rss_mib": {
+    "median": 1761.75,
+    "min": 1761.59375,
+    "max": 1761.765625,
+    "n": 3
+   },
+   "vecdex_index_mib": {
+    "median": 618.5,
+    "min": 618.5,
+    "max": 618.5,
+    "n": 3
+   },
+   "int8_vectors_mib": {
+    "median": 0.0,
+    "min": 0.0,
+    "max": 0.0,
+    "n": 3
+   },
+   "int8_codes_mib": {
+    "median": 122.1,
+    "min": 122.1,
+    "max": 122.1,
+    "n": 3
+   },
+   "int8_links_mib": {
+    "median": 130.2,
+    "min": 130.2,
+    "max": 130.2,
+    "n": 3
+   },
+   "kernels": [
+    "avx2"
+   ],
+   "ef": [
+    {
+     "ef": 10,
+     "recall": {
+      "median": 0.7067,
+      "min": 0.7066,
+      "max": 0.707,
+      "n": 3
+     },
+     "qps": {
+      "median": 23763.0,
+      "min": 23423.0,
+      "max": 23780.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 20,
+     "recall": {
+      "median": 0.8348,
+      "min": 0.8346,
+      "max": 0.8348,
+      "n": 3
+     },
+     "qps": {
+      "median": 15316.0,
+      "min": 14992.0,
+      "max": 15372.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 40,
+     "recall": {
+      "median": 0.9209,
+      "min": 0.9208,
+      "max": 0.921,
+      "n": 3
+     },
+     "qps": {
+      "median": 9093.0,
+      "min": 8986.0,
+      "max": 9160.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 80,
+     "recall": {
+      "median": 0.966,
+      "min": 0.9659,
+      "max": 0.966,
+      "n": 3
+     },
+     "qps": {
+      "median": 5134.0,
+      "min": 5128.0,
+      "max": 5188.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 120,
+     "recall": {
+      "median": 0.9784,
+      "min": 0.9783,
+      "max": 0.9784,
+      "n": 3
+     },
+     "qps": {
+      "median": 3655.0,
+      "min": 3628.0,
+      "max": 3663.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 200,
+     "recall": {
+      "median": 0.9854,
+      "min": 0.9854,
+      "max": 0.9854,
+      "n": 3
+     },
+     "qps": {
+      "median": 2349.0,
+      "min": 2345.0,
+      "max": 2374.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 400,
+     "recall": {
+      "median": 0.9883,
+      "min": 0.9883,
+      "max": 0.9884,
+      "n": 3
+     },
+     "qps": {
+      "median": 1283.0,
+      "min": 1272.0,
+      "max": 1299.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 600,
+     "recall": {
+      "median": 0.9887,
+      "min": 0.9887,
+      "max": 0.9887,
+      "n": 3
+     },
+     "qps": {
+      "median": 902.0,
+      "min": 892.0,
+      "max": 908.0,
+      "n": 3
+     }
+    },
+    {
+     "ef": 800,
+     "recall": {
+      "median": 0.9888,
+      "min": 0.9888,
+      "max": 0.9888,
+      "n": 3
+     },
+     "qps": {
+      "median": 700.0,
+      "min": 696.0,
+      "max": 701.0,
+      "n": 3
+     }
+    }
+   ]
+  }
+ ],
+ "env": {
+  "sift-128-euclidean-129558": "node: gnode011  \"Ubuntu 22.04.5 LTS\"  kernel 5.15.0-204-generic\ncpu: Intel(R) Xeon(R) CPU E5-2640 v4 @ 2.40GHz, 2 sockets x 10 cores x 2 threads, L3 50 MiB (2 instances)\nsimd: avx2 fma \njob cpus: 10-17,30-37 (SLURM_CPUS_PER_TASK=16)\ngcc: gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0\ncmake: cmake version 3.22.1\npython: /usr/bin/python3 Python 3.10.12\nvecdex commit: 9d477df49c992679a5f16fabe22f808c3e78ca65 (last code change: 4faa04091171e29a07bb5d1633da26d56a26e8b3)\nslurm job: 129558 on gnode011, 16 CPUs\nother jobs on this node: 0 jobs, 0 CPUs\ndataset: sift-128-euclidean metric=l2 sha256=dd6f0a6ed6b7ebb8934680f861a33ed01ff33991eaee4fd60914d854a0ca5984\nhnswlib: pip install --target (no binary, no cache) hnswlib==0.8.0, compiled on this node; compile commands:\n  x86_64-linux-gnu-gcc -Wno-unused-result -Wsign-compare -DNDEBUG -g -fwrapv -O2 -Wall -g -fstack-protector-strong -Wformat -Werror=format-security -g -fwrapv -O2 -fPIC -I/tmp/pip-build-env-f4dxyt0z/overlay/local/lib/python3.10/dist-packages/pybind11/include -I/tmp/pip-build-env-f4dxyt0z/overlay/local/lib/python3.10/dist-packages/numpy/_core/include -I./hnswlib/ -I/usr/include/python3.10 -c ./python_bindings/bindings.cpp -o build/temp.linux-x86_64-3.10/./python_bindings/bindings.o -O3 -march=native -fopenmp -DVERSION_INFO=\\\"0.8.0\\\" -std=c++14 -fvisibility=hidden\n  x86_64-linux-gnu-gcc -Wno-unused-result -Wsign-compare -DNDEBUG -g -fwrapv -O2 -Wall -g -fstack-protector-strong -Wformat -Werror=format-security -g -fwrapv -O2 -fPIC -I/usr/include/python3.10 -c /tmp/tmp388srz4m.cpp -o tmp/tmp388srz4m.o -std=c++14\n  x86_64-linux-gnu-gcc -Wno-unused-result -Wsign-compare -DNDEBUG -g -fwrapv -O2 -Wall -g -fstack-protector-strong -Wformat -Werror=format-security -g -fwrapv -O2 -fPIC -I/usr/include/python3.10 -c /tmp/tmp9k3tinqm.cpp -o tmp/tmp9k3tinqm.o -march=native\n  x86_64-linux-gnu-gcc -Wno-unused-result -Wsign-compare -DNDEBUG -g -fwrapv -O2 -Wall -g -fstack-protector-strong -Wformat -Werror=format-security -g -fwrapv -O2 -fPIC -I/usr/include/python3.10 -c /tmp/tmpftpr4x03.cpp -o tmp/tmpftpr4x03.o -fvisibility=hidden\n  x86_64-linux-gnu-g++ -shared -Wl,-O1 -Wl,-Bsymbolic-functions -Wl,-Bsymbolic-functions -g -fwrapv -O2 build/temp.linux-x86_64-3.10/./python_bindings/bindings.o -L/usr/lib/x86_64-linux-gnu -o build/lib.linux-x86_64-3.10/hnswlib.cpython-310-x86_64-linux-gnu.so -fopenmp -pthread\npython modules: hnswlib /scratch/tathya.vaghasia/vdx-pylib-129558/hnswlib.cpython-310-x86_64-linux-gnu.so numpy 2.2.6 /home2/tathya.vaghasia/.local/lib/python3.10/site-packages/numpy/__init__.py\nother jobs on this node at the end: 0 jobs, 0 CPUs\n",
+  "glove-100-angular-129559": "node: gnode056  \"Ubuntu 22.04.5 LTS\"  kernel 5.15.0-194-generic\ncpu: Intel(R) Xeon(R) CPU E5-2640 v4 @ 2.40GHz, 2 sockets x 10 cores x 2 threads, L3 50 MiB (2 instances)\nsimd: avx2 fma \njob cpus: 1-6,10,11,21-26,30,31 (SLURM_CPUS_PER_TASK=16)\ngcc: gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0\ncmake: cmake version 3.22.1\npython: /usr/bin/python3 Python 3.10.12\nvecdex commit: 9d477df49c992679a5f16fabe22f808c3e78ca65 (last code change: 4faa04091171e29a07bb5d1633da26d56a26e8b3)\nslurm job: 129559 on gnode056, 16 CPUs\nother jobs on this node: 0 jobs, 0 CPUs\ndataset: glove-100-angular metric=cosine sha256=544af1d5e84e112cd4749571dcfd8ca109818a572f850af75a3a09e093a953c4\nhnswlib: pip install --target (no binary, no cache) hnswlib==0.8.0, compiled on this node; compile commands:\n  x86_64-linux-gnu-gcc -Wno-unused-result -Wsign-compare -DNDEBUG -g -fwrapv -O2 -Wall -g -fstack-protector-strong -Wformat -Werror=format-security -g -fwrapv -O2 -fPIC -I/tmp/pip-build-env-zvhr1byl/overlay/local/lib/python3.10/dist-packages/pybind11/include -I/tmp/pip-build-env-zvhr1byl/overlay/local/lib/python3.10/dist-packages/numpy/_core/include -I./hnswlib/ -I/usr/include/python3.10 -c ./python_bindings/bindings.cpp -o build/temp.linux-x86_64-3.10/./python_bindings/bindings.o -O3 -march=native -fopenmp -DVERSION_INFO=\\\"0.8.0\\\" -std=c++14 -fvisibility=hidden\n  x86_64-linux-gnu-gcc -Wno-unused-result -Wsign-compare -DNDEBUG -g -fwrapv -O2 -Wall -g -fstack-protector-strong -Wformat -Werror=format-security -g -fwrapv -O2 -fPIC -I/usr/include/python3.10 -c /tmp/tmpfmonxgul.cpp -o tmp/tmpfmonxgul.o -std=c++14\n  x86_64-linux-gnu-gcc -Wno-unused-result -Wsign-compare -DNDEBUG -g -fwrapv -O2 -Wall -g -fstack-protector-strong -Wformat -Werror=format-security -g -fwrapv -O2 -fPIC -I/usr/include/python3.10 -c /tmp/tmph6_147fj.cpp -o tmp/tmph6_147fj.o -fvisibility=hidden\n  x86_64-linux-gnu-gcc -Wno-unused-result -Wsign-compare -DNDEBUG -g -fwrapv -O2 -Wall -g -fstack-protector-strong -Wformat -Werror=format-security -g -fwrapv -O2 -fPIC -I/usr/include/python3.10 -c /tmp/tmptvz2z168.cpp -o tmp/tmptvz2z168.o -march=native\n  x86_64-linux-gnu-g++ -shared -Wl,-O1 -Wl,-Bsymbolic-functions -Wl,-Bsymbolic-functions -g -fwrapv -O2 build/temp.linux-x86_64-3.10/./python_bindings/bindings.o -L/usr/lib/x86_64-linux-gnu -o build/lib.linux-x86_64-3.10/hnswlib.cpython-310-x86_64-linux-gnu.so -fopenmp -pthread\npython modules: hnswlib /scratch/tathya.vaghasia/vdx-pylib-129559/hnswlib.cpython-310-x86_64-linux-gnu.so numpy 2.2.6 /home2/tathya.vaghasia/.local/lib/python3.10/site-packages/numpy/__init__.py\nother jobs on this node at the end: 0 jobs, 0 CPUs\n"
+ }
+}

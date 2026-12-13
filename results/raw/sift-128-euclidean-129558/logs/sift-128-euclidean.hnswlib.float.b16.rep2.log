@@ -1,0 +1,12 @@
+$ /usr/bin/python3 /home2/tathya.vaghasia/vecdex/tools/compare_hnswlib.py --base /scratch/tathya.vaghasia/vecdex-data/sift-128-euclidean/base.fvecs --queries /scratch/tathya.vaghasia/vecdex-data/sift-128-euclidean/query.fvecs --truth /scratch/tathya.vaghasia/vecdex-data/sift-128-euclidean/gt.ivecs --metric l2 --m 16 --ef-construction 200 --k 10 --ef 10 20 40 80 120 200 400 600 800 --threads 1 --index-size-dir /scratch/tathya.vaghasia/vecdex-data --build-threads 16
+hnswlib build: 55.18 s (16 thread(s)), searches on 1 thread(s), 1000000 vectors x 128 dims, M=16, ef_construction=200, hnswlib 0.8.0 from /scratch/tathya.vaghasia/vdx-pylib-129558
+hnswlib index file: 629.9 MiB
+ef=10   recall@10=0.7088 qps=23572
+ef=20   recall@10=0.8386 qps=15830
+ef=40   recall@10=0.9273 qps=9665
+ef=80   recall@10=0.9747 qps=5296
+ef=120  recall@10=0.9877 qps=3719
+ef=200  recall@10=0.9955 qps=2434
+ef=400  recall@10=0.9986 qps=1316
+ef=600  recall@10=0.9990 qps=939
+ef=800  recall@10=0.9993 qps=717

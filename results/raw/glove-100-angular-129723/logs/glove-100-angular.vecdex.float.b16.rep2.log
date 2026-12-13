@@ -1,0 +1,12 @@
+$ /home2/tathya.vaghasia/vecdex-v2/build-ada/vecdex bench --base /scratch/tathya.vaghasia/vecdex-data/glove-100-angular/base.fvecs --queries /scratch/tathya.vaghasia/vecdex-data/glove-100-angular/query.fvecs --truth /scratch/tathya.vaghasia/vecdex-data/glove-100-angular/gt.ivecs --metric cosine --m 16 --ef-construction 200 --k 10 --ef 10,20,40,80,120,200,400,600,800 --threads 16
+vecdex build: 78.32 s, 16 build thread(s), searches on 1 thread, 1183514 vectors x 100 dims, M=16, ef_construction=200, avx2 kernels, max level 5, 605.6 MiB
+search prefetch mode 2
+ef=10   recall@10=0.4669 qps=24229
+ef=20   recall@10=0.5906 qps=14865
+ef=40   recall@10=0.6999 qps=9204
+ef=80   recall@10=0.7859 qps=5319
+ef=120  recall@10=0.8246 qps=3779
+ef=200  recall@10=0.8666 qps=2351
+ef=400  recall@10=0.9117 qps=1240
+ef=600  recall@10=0.9328 qps=842
+ef=800  recall@10=0.9459 qps=648

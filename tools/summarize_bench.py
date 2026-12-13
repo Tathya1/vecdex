@@ -73,8 +73,11 @@ def ef_table(summary, ds, cols):
     present = [(title, s) for title, s in ((t, find(summary, ds, *c)) for t, c in cols) if s]
     if not present:
         return ""
+    jobs = sorted({src.rsplit("-", 1)[-1] for _, s in present for src in s["sources"]})
+    if len(jobs) > 1:
+        raise SystemExit(f"table for {ds} would mix jobs {jobs}")
     head = "| ef | " + " | ".join(f"{t} recall@10 | {t} QPS" for t, _ in present) + " |"
-    rows = [head, "|---" * (1 + 2 * len(present)) + "|"]
+    rows = [f"(job {jobs[0]})", "", head, "|---" * (1 + 2 * len(present)) + "|"]
     for i, ef in enumerate(e["ef"] for e in present[0][1]["ef"]):
         cells = []
         for _, s in present:
@@ -99,7 +102,7 @@ def markdown(summary, envs, threads):
         lines += [ef_table(summary, ds, [("vecdex", ("vecdex", "float", threads)), ("hnswlib", ("hnswlib", "float", threads))]), ""]
         lines += ["**Build time and memory** (build time: median [min-max] in seconds; peak RSS of the whole process, "
                   "which includes the loaded dataset):", ""]
-        lines += ["| configuration | build threads | runs | build time (s) | peak RSS (MiB) | index size (MiB) |", "|---|---|---|---|---|---|"]
+        lines += ["| configuration | build threads | runs | build time (s) | peak RSS (MiB) | index size (MiB) | job |", "|---|---|---|---|---|---|---|"]
         for s in summary:
             if s["dataset"] != ds:
                 continue
@@ -114,7 +117,7 @@ def markdown(summary, envs, threads):
             else:
                 idx = "-"
             lines.append(f"| {label(s)} | {s['build_threads']} | {s['reps']} | {b['median']:.1f} [{b['min']:.1f}-{b['max']:.1f}] | "
-                         f"{s['peak_rss_mib']['median']:.0f} | {idx} |")
+                         f"{s['peak_rss_mib']['median']:.0f} | {idx} | {', '.join(x.rsplit('-', 1)[-1] for x in s['sources'])} |")
         lines.append("")
     lines += ["### Setup", ""]
     for src, env in sorted(envs.items()):
@@ -128,6 +131,7 @@ def main():
     ap.add_argument("--json", required=True)
     ap.add_argument("--md", required=True)
     ap.add_argument("--threads", type=int, default=16, help="the N of the N-thread builds")
+    ap.add_argument("--intro", default="", help="markdown file to put before the tables")
     a = ap.parse_args()
     runs, envs = load(a.dirs)
     summary = summarize(runs)
@@ -135,6 +139,8 @@ def main():
         json.dump({"note": "medians/min/max over repeated runs; see results/raw/*/runs.jsonl for every run",
                    "configs": summary, "env": envs}, f, indent=1)
     with open(a.md, "w") as f:
+        if a.intro:
+            f.write(open(a.intro).read().rstrip("\n") + "\n\n")
         f.write(markdown(summary, envs, a.threads))
 
 

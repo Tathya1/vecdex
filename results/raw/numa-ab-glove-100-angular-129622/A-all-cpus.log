@@ -1,0 +1,62 @@
+vecdex build: 563.45 s, 1 build thread(s), 1183514 vectors x 100 dims, M=16, ef_construction=200, avx2 kernels, max level 5, level-0 edges 27180502, level-0 reachable 0.999982
+vecdex build: 66.25 s, 16 build thread(s), 1183514 vectors x 100 dims, M=16, ef_construction=200, avx2 kernels, max level 5, level-0 edges 27179187, level-0 reachable 0.999929
+cost build_threads=1 ef=10   distance_evals_per_query=493.9
+cost build_threads=1 ef=40   distance_evals_per_query=1176.4
+cost build_threads=1 ef=120  distance_evals_per_query=2664.8
+cost build_threads=1 ef=400  distance_evals_per_query=7219.3
+cost build_threads=1 ef=800  distance_evals_per_query=13177.1
+cost build_threads=16 ef=10   distance_evals_per_query=492.9
+cost build_threads=16 ef=40   distance_evals_per_query=1176.9
+cost build_threads=16 ef=120  distance_evals_per_query=2665.3
+cost build_threads=16 ef=400  distance_evals_per_query=7221.4
+cost build_threads=16 ef=800  distance_evals_per_query=13178.6
+round=1 build_threads=1 ef=10   recall@10=0.4690 qps=22569
+round=1 build_threads=1 ef=40   recall@10=0.7018 qps=7989
+round=1 build_threads=1 ef=120  recall@10=0.8249 qps=3264
+round=1 build_threads=1 ef=400  recall@10=0.9119 qps=1133
+round=1 build_threads=1 ef=800  recall@10=0.9462 qps=600
+round=1 build_threads=16 ef=10   recall@10=0.4671 qps=19831
+round=1 build_threads=16 ef=40   recall@10=0.7004 qps=7160
+round=1 build_threads=16 ef=120  recall@10=0.8239 qps=2926
+round=1 build_threads=16 ef=400  recall@10=0.9118 qps=1021
+round=1 build_threads=16 ef=800  recall@10=0.9462 qps=543
+round=2 build_threads=1 ef=10   recall@10=0.4690 qps=22708
+round=2 build_threads=1 ef=40   recall@10=0.7018 qps=7993
+round=2 build_threads=1 ef=120  recall@10=0.8249 qps=3251
+round=2 build_threads=1 ef=400  recall@10=0.9119 qps=1127
+round=2 build_threads=1 ef=800  recall@10=0.9462 qps=597
+round=2 build_threads=16 ef=10   recall@10=0.4671 qps=19856
+round=2 build_threads=16 ef=40   recall@10=0.7004 qps=7168
+round=2 build_threads=16 ef=120  recall@10=0.8239 qps=2927
+round=2 build_threads=16 ef=400  recall@10=0.9118 qps=1022
+round=2 build_threads=16 ef=800  recall@10=0.9462 qps=542
+round=3 build_threads=1 ef=10   recall@10=0.4690 qps=22667
+round=3 build_threads=1 ef=40   recall@10=0.7018 qps=7993
+round=3 build_threads=1 ef=120  recall@10=0.8249 qps=3251
+round=3 build_threads=1 ef=400  recall@10=0.9119 qps=1134
+round=3 build_threads=1 ef=800  recall@10=0.9462 qps=600
+round=3 build_threads=16 ef=10   recall@10=0.4671 qps=19810
+round=3 build_threads=16 ef=40   recall@10=0.7004 qps=7137
+round=3 build_threads=16 ef=120  recall@10=0.8239 qps=2916
+round=3 build_threads=16 ef=400  recall@10=0.9118 qps=1019
+round=3 build_threads=16 ef=800  recall@10=0.9462 qps=542
+round=4 build_threads=1 ef=10   recall@10=0.4690 qps=22139
+round=4 build_threads=1 ef=40   recall@10=0.7018 qps=8062
+round=4 build_threads=1 ef=120  recall@10=0.8249 qps=3248
+round=4 build_threads=1 ef=400  recall@10=0.9119 qps=1134
+round=4 build_threads=1 ef=800  recall@10=0.9462 qps=600
+round=4 build_threads=16 ef=10   recall@10=0.4671 qps=20279
+round=4 build_threads=16 ef=40   recall@10=0.7004 qps=7146
+round=4 build_threads=16 ef=120  recall@10=0.8239 qps=2923
+round=4 build_threads=16 ef=400  recall@10=0.9118 qps=1022
+round=4 build_threads=16 ef=800  recall@10=0.9462 qps=543
+round=5 build_threads=1 ef=10   recall@10=0.4690 qps=22674
+round=5 build_threads=1 ef=40   recall@10=0.7018 qps=7938
+round=5 build_threads=1 ef=120  recall@10=0.8249 qps=3249
+round=5 build_threads=1 ef=400  recall@10=0.9119 qps=1129
+round=5 build_threads=1 ef=800  recall@10=0.9462 qps=598
+round=5 build_threads=16 ef=10   recall@10=0.4671 qps=20308
+round=5 build_threads=16 ef=40   recall@10=0.7004 qps=7154
+round=5 build_threads=16 ef=120  recall@10=0.8239 qps=2926
+round=5 build_threads=16 ef=400  recall@10=0.9118 qps=1021
+round=5 build_threads=16 ef=800  recall@10=0.9462 qps=542

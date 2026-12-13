@@ -10,8 +10,14 @@ sbatch bench/ada/build.sbatch        # build (Release, -DVECDEX_NATIVE=OFF), cte
 sbatch bench/ada/data.sbatch         # download + convert sift-128-euclidean and glove-100-angular into /scratch, check them
 sbatch --export=ALL,VX_DATASET=sift-128-euclidean bench/ada/bench.sbatch
 sbatch --export=ALL,VX_DATASET=glove-100-angular  bench/ada/bench.sbatch
-python3 tools/summarize_bench.py results/raw/* --json results/ada.json --md results/ada.md
+python3 tools/summarize_bench.py results/raw/<dataset>-<job> ... --json results/X.json --md results/X.md
 ```
+
+Experiments that must not disturb a running benchmark use their own checkout and build directory
+(`git worktree add --detach ~/vecdex-<name> <commit>`, then `VX_SRC=~/vecdex-<name> VX_SKIP_PIP=1
+sbatch --export=ALL bench/ada/build.sbatch`): [`prefetch.sbatch`](prefetch.sbatch) (prefetch modes on
+one index), [`threads_ab.sbatch`](threads_ab.sbatch) and [`numa_ab.sbatch`](numa_ab.sbatch) (1- vs
+16-thread-built graphs in one process).
 
 What these scripts rely on. All of it was checked on the cluster on 2026-12-13; the
 [wiki](https://hpc.iiit.ac.in/wiki/) still describes the old `u18` modules and partitions.
@@ -38,6 +44,12 @@ What these scripts rely on. All of it was checked on the cluster on 2026-12-13; 
   compiler commands in `env.txt`.
 - `perf` is not installed on the compute nodes and `kernel.perf_event_paranoid` is 4, so hardware
   counters are not available to user jobs.
+- Ada sets `PrivateData=jobs`: `squeue` shows only your own jobs, so it cannot tell whether a node is
+  shared. `sinfo -n <node> -o %C` (allocated/idle/other/total CPUs) can; the nodes used here had 16 to
+  40 of their 40 CPUs allocated while the benchmarks ran. `kernel.numa_balancing` is 1.
+- Accounts: `irel` (QoS `normal`) has a group limit of 120 CPUs shared by everyone in it; jobs wait
+  with `AssocGrpCpuLimit` when it is full. `research` (QoS `low`) allows 10 CPUs and 32 GB per user
+  and 5 jobs, and was free when `irel` was full.
 
 ## Log
 
@@ -53,3 +65,14 @@ What these scripts rely on. All of it was checked on the cluster on 2026-12-13; 
   128 base, 10,000 queries, L2. glove-100-angular: 1,183,514 x 100 base, 10,000 queries, cosine. Published
   ground truth vs vecdex's exact search on the first 200 queries, recall@10: sift 0.9995 (1 of 2,000
   neighbours differs; not investigated, distance ties are the likely cause), glove 1.0000.
+- 2026-12-13, benchmark jobs 129558 (sift, gnode011) and 129559 (glove, gnode056), code `9d477df`
+  (no prefetching): 18 runs each, all exit code 0. Results: `results/ada-before-prefetch.*`.
+- 2026-12-13, prefetch experiment job 129561 (gnode060, code `0b71c52`, built by 129560): 3 builds x
+  5 rounds per dataset and search mode. Prefetch mode 2 made the default in `27bfb0e`. Results:
+  `results/prefetch.*`.
+- 2026-12-14, diagnosis jobs 129582 (gnode082, code `856ed1f`) and 129622 (gnode035, code `5b57968`):
+  1- vs 16-thread-built GloVe graphs in one process. Results: `results/threads-ab.md`.
+- 2026-12-14, benchmark jobs with prefetching (code `cfa1937`, built by 129606): 129607 (sift,
+  gnode088); glove split into 129722 (1-thread builds, account `research`, gnode006) and 129723
+  (16-thread builds, gnode011) after the full job 129617 waited on `irel`'s CPU limit and was
+  cancelled. Results: `results/ada-after-prefetch.*`.

@@ -1,0 +1,12 @@
+$ /usr/bin/python3 /home2/tathya.vaghasia/vecdex/tools/compare_hnswlib.py --base /scratch/tathya.vaghasia/vecdex-data/glove-100-angular/base.fvecs --queries /scratch/tathya.vaghasia/vecdex-data/glove-100-angular/query.fvecs --truth /scratch/tathya.vaghasia/vecdex-data/glove-100-angular/gt.ivecs --metric cosine --m 16 --ef-construction 200 --k 10 --ef 10 20 40 80 120 200 400 600 800 --threads 1 --index-size-dir /scratch/tathya.vaghasia/vecdex-data --build-threads 16
+hnswlib build: 93.29 s (16 thread(s)), searches on 1 thread(s), 1183514 vectors x 100 dims, M=16, ef_construction=200, hnswlib 0.8.0 from /scratch/tathya.vaghasia/vdx-pylib-129559
+hnswlib index file: 619.1 MiB
+ef=10   recall@10=0.4658 qps=16516
+ef=20   recall@10=0.5924 qps=10311
+ef=40   recall@10=0.6973 qps=5581
+ef=80   recall@10=0.7842 qps=3501
+ef=120  recall@10=0.8236 qps=2558
+ef=200  recall@10=0.8656 qps=1934
+ef=400  recall@10=0.9112 qps=1103
+ef=600  recall@10=0.9329 qps=756
+ef=800  recall@10=0.9455 qps=585
